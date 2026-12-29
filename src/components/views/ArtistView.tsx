@@ -12,6 +12,7 @@ import {
   Users,
 } from 'lucide-react';
 import { formatEditionMeta, formatReleaseLabelShort } from '../../lib/release';
+import { safeExternalUrl } from '../../lib/safeUrl';
 import { formatDuration } from '../../lib/youtube';
 import type {
   ArtistDetail,
@@ -150,9 +151,9 @@ export function ArtistView({
     return (
       <section>
         <div className="mb-3 flex items-center gap-2">
-          <Disc3 size={16} className="text-[#FFD400]" aria-hidden="true" />
-          <h2 className="text-lg font-bold text-[#FAFAFA]">
-            {heading} <span className="text-sm font-normal text-[#6E788E]">({items.length})</span>
+          <Disc3 size={16} className="text-[#F28FB0]" aria-hidden="true" />
+          <h2 className="text-lg font-bold text-[#FBF0F2]">
+            {heading} <span className="text-sm font-normal text-[#9C8085]">({items.length})</span>
           </h2>
         </div>
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
@@ -166,13 +167,13 @@ export function ArtistView({
               <ArtworkImage
                 src={alb.artworkUrl}
                 alt={alb.title}
-                className="mb-2.5 aspect-square w-full rounded-lg border border-[#FFD400]/10 shadow-md"
+                className="mb-2.5 aspect-square w-full rounded-lg border border-[#F28FB0]/10 shadow-md"
                 iconSize={22}
               />
-              <p className="truncate text-sm font-semibold text-[#EDF0F7] group-hover:text-[#FFE44D]">
+              <p className="truncate text-sm font-semibold text-[#FBF0F2] group-hover:text-[#FFA6C4]">
                 {alb.title}
               </p>
-              <p className="mt-0.5 truncate text-[11px] text-[#6E788E] tabular-nums">
+              <p className="mt-0.5 truncate text-[11px] text-[#9C8085] tabular-nums">
                 {[
                   formatReleaseLabelShort(alb.releaseType),
                   alb.year,
@@ -190,39 +191,39 @@ export function ArtistView({
   };
 
   const renderSongsList = (songs: ArtistSongItem[]) => (
-    <div className="divide-y divide-[#FFD400]/[0.06]">
+    <div className="divide-y divide-[#F28FB0]/[0.06]">
       {songs.map((song, idx) => (
         <button
           key={song.id || `${song.title}_${idx}`}
           type="button"
           onClick={() => onPlaySong(song)}
-          className="group flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-[#FFD400]/[0.07] sm:gap-4"
+          className="group flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-[#F28FB0]/[0.07] sm:gap-4"
         >
-          <span className="w-6 shrink-0 text-right font-mono text-xs text-[#6E788E] tabular-nums group-hover:hidden">
+          <span className="w-6 shrink-0 text-right font-mono text-xs text-[#9C8085] tabular-nums group-hover:hidden">
             {idx + 1}
           </span>
-          <span className="hidden w-6 shrink-0 items-center justify-end text-[#FFE44D] group-hover:flex">
+          <span className="hidden w-6 shrink-0 items-center justify-end text-[#FFA6C4] group-hover:flex">
             <Play size={13} className="fill-current" />
           </span>
 
           <ArtworkImage
             src={song.artworkUrl}
             alt={song.title}
-            className="h-10 w-10 shrink-0 rounded-md border border-[#FFD400]/10"
+            className="h-10 w-10 shrink-0 rounded-md border border-[#F28FB0]/10"
             iconSize={15}
           />
 
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-[#EDF0F7] group-hover:text-[#FFE44D]">
+            <p className="truncate text-sm font-medium text-[#FBF0F2] group-hover:text-[#FFA6C4]">
               {song.title}
             </p>
-            <p className="truncate text-xs text-[#8B95AC]">
+            <p className="truncate text-xs text-[#C2A6AB]">
               {song.album || song.artist}
               {song.genre ? ` · ${song.genre}` : ''}
             </p>
           </div>
 
-          <span className="shrink-0 font-mono text-xs text-[#7A849A] tabular-nums">
+          <span className="shrink-0 font-mono text-xs text-[#AB8E93] tabular-nums">
             {formatDuration(song.durationSeconds)}
           </span>
         </button>
@@ -251,14 +252,14 @@ export function ArtistView({
                 <Play size={18} className="translate-x-[1px] fill-current" />
               </span>
             </span>
-            <span className="absolute right-2 bottom-2 rounded bg-[#050507]/85 px-1.5 py-0.5 font-mono text-[11px] text-[#FAFAFA] tabular-nums">
+            <span className="absolute right-2 bottom-2 rounded bg-[#1A110E]/85 px-1.5 py-0.5 font-mono text-[11px] text-[#FBF0F2] tabular-nums">
               {formatDuration(v.durationSeconds, v.isLive)}
             </span>
           </div>
-          <p className="line-clamp-2 text-sm font-medium leading-snug text-[#EDF0F7] group-hover:text-[#FFE44D]">
+          <p className="line-clamp-2 text-sm font-medium leading-snug text-[#FBF0F2] group-hover:text-[#FFA6C4]">
             {v.originalTitle || v.title}
           </p>
-          <p className="mt-1 truncate text-xs text-[#8B95AC]">
+          <p className="mt-1 truncate text-xs text-[#C2A6AB]">
             {[v.versionLabel || 'Music Video', v.viewsText].filter(Boolean).join(' · ')}
           </p>
         </button>
@@ -269,7 +270,7 @@ export function ArtistView({
   return (
     <div className="animate-view-enter space-y-7 pb-16 pt-1">
       {/* Artist Hero */}
-      <section className="relative overflow-hidden rounded-2xl border border-[#FFD400]/16 bg-[#0F131E] p-6 shadow-[0_18px_40px_rgba(0,0,0,0.38)] sm:p-8">
+      <section className="relative overflow-hidden rounded-2xl border border-[#F28FB0]/16 bg-[#0F131E] p-6 shadow-[0_18px_40px_rgba(0,0,0,0.38)] sm:p-8">
         {displayImage && (
           <img
             src={displayImage}
@@ -285,7 +286,7 @@ export function ArtistView({
         />
 
         <div className="relative flex flex-col gap-6 sm:flex-row sm:items-end">
-          <div className="h-32 w-32 shrink-0 overflow-hidden rounded-full border border-[#FFD400]/28 bg-[#1E1B13] shadow-2xl sm:h-40 sm:w-40">
+          <div className="h-32 w-32 shrink-0 overflow-hidden rounded-full border border-[#F28FB0]/28 bg-[#1E1B13] shadow-2xl sm:h-40 sm:w-40">
             {displayImage ? (
               <img
                 src={displayImage}
@@ -294,24 +295,24 @@ export function ArtistView({
                 className="h-full w-full object-cover"
               />
             ) : (
-              <div className="flex h-full w-full items-center justify-center text-[#6E788E]">
+              <div className="flex h-full w-full items-center justify-center text-[#9C8085]">
                 <Users size={42} />
               </div>
             )}
           </div>
 
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-medium tracking-wide text-[#FFE44D]">
+            <p className="text-xs font-medium tracking-wide text-[#FFA6C4]">
               {metaParts.join(' · ')}
             </p>
-            <h1 className="mt-1.5 font-display text-3xl font-bold tracking-tight text-[#FAFAFA] sm:text-5xl">
+            <h1 className="mt-1.5 font-display text-3xl font-bold tracking-tight text-[#FBF0F2] sm:text-5xl">
               {displayName}
             </h1>
 
             {(monthlyListeners || bb) && (
               <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
                 {monthlyListeners && (
-                  <div className="flex flex-wrap items-center gap-2 text-[#EDF0F7]">
+                  <div className="flex flex-wrap items-center gap-2 text-[#FBF0F2]">
                     <span className="font-semibold tabular-nums">
                       {formatMonthlyListeners(monthlyListeners)}
                     </span>
@@ -322,7 +323,7 @@ export function ArtistView({
                             ? 'text-emerald-400'
                             : trend === 'down'
                               ? 'text-rose-400'
-                              : 'text-[#8B95AC]'
+                              : 'text-[#C2A6AB]'
                         }`}
                       >
                         {trend === 'up' && <TrendingUp size={12} />}
@@ -330,7 +331,7 @@ export function ArtistView({
                         {formatDailyDelta(dailyChange)}
                       </span>
                     )}
-                    <span className="text-[10.5px] text-[#6E788E]">
+                    <span className="text-[10.5px] text-[#9C8085]">
                       {detail?.metrics?.source || 'Spotify'}
                     </span>
                   </div>
@@ -339,7 +340,7 @@ export function ArtistView({
                 {bb && (
                   <span className="text-[#C3CADB] tabular-nums">
                     Hot 100 #{bb.rank}{' '}
-                    <span className="text-[#8B95AC]">({bb.title})</span>
+                    <span className="text-[#C2A6AB]">({bb.title})</span>
                     {typeof bb.movement === 'number' && bb.movement !== 0 && (
                       <span
                         className={`ml-1 font-medium ${
@@ -363,22 +364,22 @@ export function ArtistView({
                 >
                   {detail.bio}
                 </p>
-                <div className="mt-1 flex items-center gap-3 text-xs text-[#7A849A]">
+                <div className="mt-1 flex items-center gap-3 text-xs text-[#AB8E93]">
                   {detail.bio.length > 150 && (
                     <button
                       type="button"
                       onClick={() => setBioExpanded((v) => !v)}
-                      className="font-medium text-[#DCE2EE] hover:text-[#FFE44D]"
+                      className="font-medium text-[#F2DFE2] hover:text-[#FFA6C4]"
                     >
                       {bioExpanded ? 'Show less' : 'Read more'}
                     </button>
                   )}
-                  {detail.bioSource && (
+                  {safeExternalUrl(detail.bioSource) && (
                     <a
-                      href={detail.bioSource}
+                      href={safeExternalUrl(detail.bioSource)}
                       target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 hover:text-[#FFE44D]"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 hover:text-[#FFA6C4]"
                     >
                       <span>Wikipedia</span>
                       <ExternalLink size={10} />
@@ -402,7 +403,7 @@ export function ArtistView({
                 type="button"
                 disabled={!detail || detail.popularSongs.length === 0}
                 onClick={() => detail && onPlayAllPopular(detail.popularSongs, true)}
-                className="soundline-transport-btn inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium text-[#EDF0F7] disabled:opacity-40"
+                className="soundline-transport-btn inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium text-[#FBF0F2] disabled:opacity-40"
               >
                 <Shuffle size={15} />
                 <span>Shuffle</span>
@@ -413,14 +414,14 @@ export function ArtistView({
       </section>
 
       {loading && (
-        <div className="flex items-center gap-2.5 py-10 text-sm text-[#9BA3B8]">
-          <Loader2 size={18} className="animate-spin text-[#FFD400]" />
+        <div className="flex items-center gap-2.5 py-10 text-sm text-[#CDB3B8]">
+          <Loader2 size={18} className="animate-spin text-[#F28FB0]" />
           <span>Loading {displayName} discography, popular songs, and music videos...</span>
         </div>
       )}
 
       {!loading && error && (
-        <div className="rounded-xl border border-[#FFD400]/28 bg-[#FFD400]/10 p-4 text-sm text-[#EDF0F7]">
+        <div className="rounded-xl border border-[#F28FB0]/28 bg-[#F28FB0]/10 p-4 text-sm text-[#FBF0F2]">
           {error}
         </div>
       )}
@@ -443,8 +444,8 @@ export function ArtistView({
                 onClick={() => setTab(item.id)}
                 className={`rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                   tab === item.id
-                    ? 'bg-[#FFD400]/14 text-[#FFE44D]'
-                    : 'text-[#8B95AC] hover:text-[#FAFAFA]'
+                    ? 'bg-[#F28FB0]/14 text-[#FFA6C4]'
+                    : 'text-[#C2A6AB] hover:text-[#FBF0F2]'
                 }`}
               >
                 {item.label}
@@ -458,14 +459,14 @@ export function ArtistView({
                 <section>
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <Music2 size={16} className="text-[#FFD400]" aria-hidden="true" />
-                      <h2 className="text-lg font-bold text-[#FAFAFA]">Popular songs</h2>
+                      <Music2 size={16} className="text-[#F28FB0]" aria-hidden="true" />
+                      <h2 className="text-lg font-bold text-[#FBF0F2]">Popular songs</h2>
                     </div>
                     {detail.popularSongs.length > 5 && (
                       <button
                         type="button"
                         onClick={() => setTab('songs')}
-                        className="text-xs font-medium text-[#8B95AC] hover:text-[#FFE44D]"
+                        className="text-xs font-medium text-[#C2A6AB] hover:text-[#FFA6C4]"
                       >
                         Show all ({detail.popularSongs.length})
                       </button>
@@ -503,14 +504,14 @@ export function ArtistView({
                 <section>
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <Film size={16} className="text-[#FFD400]" aria-hidden="true" />
-                      <h2 className="text-lg font-bold text-[#FAFAFA]">Music videos</h2>
+                      <Film size={16} className="text-[#F28FB0]" aria-hidden="true" />
+                      <h2 className="text-lg font-bold text-[#FBF0F2]">Music videos</h2>
                     </div>
                     {detail.musicVideos.length > 3 && (
                       <button
                         type="button"
                         onClick={() => setTab('videos')}
-                        className="text-xs font-medium text-[#8B95AC] hover:text-[#FFE44D]"
+                        className="text-xs font-medium text-[#C2A6AB] hover:text-[#FFA6C4]"
                       >
                         View all ({detail.musicVideos.length})
                       </button>
@@ -523,8 +524,8 @@ export function ArtistView({
               {detail.relatedArtists.length > 0 && (
                 <section>
                   <div className="mb-3 flex items-center gap-2">
-                    <Users size={16} className="text-[#FFD400]" aria-hidden="true" />
-                    <h2 className="text-lg font-bold text-[#FAFAFA]">Related artists</h2>
+                    <Users size={16} className="text-[#F28FB0]" aria-hidden="true" />
+                    <h2 className="text-lg font-bold text-[#FBF0F2]">Related artists</h2>
                   </div>
                   <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
                     {detail.relatedArtists.map((rel) => (
@@ -534,7 +535,7 @@ export function ArtistView({
                         onClick={() => onOpenArtist(rel)}
                         className="soundline-card group flex flex-col items-center rounded-xl p-3 text-center"
                       >
-                        <div className="mb-2.5 h-24 w-24 overflow-hidden rounded-full border border-[#FFD400]/14 bg-[#121217]">
+                        <div className="mb-2.5 h-24 w-24 overflow-hidden rounded-full border border-[#F28FB0]/14 bg-[#2C1D18]">
                           {rel.imageUrl ? (
                             <img
                               src={rel.imageUrl}
@@ -543,15 +544,15 @@ export function ArtistView({
                               className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                             />
                           ) : (
-                            <div className="flex h-full w-full items-center justify-center text-[#6E788E]">
+                            <div className="flex h-full w-full items-center justify-center text-[#9C8085]">
                               <Users size={24} />
                             </div>
                           )}
                         </div>
-                        <p className="w-full truncate text-sm font-semibold text-[#EDF0F7] group-hover:text-[#FFE44D]">
+                        <p className="w-full truncate text-sm font-semibold text-[#FBF0F2] group-hover:text-[#FFA6C4]">
                           {rel.name}
                         </p>
-                        <p className="mt-0.5 text-[11px] text-[#7A849A]">
+                        <p className="mt-0.5 text-[11px] text-[#AB8E93]">
                           {formatSpotifyCompact(rel.spotifyMonthlyListeners, rel.trend) || 'Artist'}
                         </p>
                       </button>
@@ -564,11 +565,11 @@ export function ArtistView({
 
           {tab === 'songs' && (
             <section>
-              <h2 className="mb-3 text-lg font-bold text-[#FAFAFA]">Popular songs</h2>
+              <h2 className="mb-3 text-lg font-bold text-[#FBF0F2]">Popular songs</h2>
               {detail.popularSongs.length > 0 ? (
                 renderSongsList(detail.popularSongs)
               ) : (
-                <p className="py-8 text-sm text-[#6E788E]">No songs found for this artist.</p>
+                <p className="py-8 text-sm text-[#9C8085]">No songs found for this artist.</p>
               )}
             </section>
           )}
@@ -589,18 +590,18 @@ export function ArtistView({
               {(detail.otherReleases?.length ?? 0) > 0 &&
                 renderAlbumGrid(detail.otherReleases, 'Featured & Other Releases')}
               {totalDiscographyCount === 0 && (
-                <p className="py-8 text-sm text-[#6E788E]">No releases found for this artist.</p>
+                <p className="py-8 text-sm text-[#9C8085]">No releases found for this artist.</p>
               )}
             </div>
           )}
 
           {tab === 'videos' && (
             <section>
-              <h2 className="mb-3 text-lg font-bold text-[#FAFAFA]">Music videos</h2>
+              <h2 className="mb-3 text-lg font-bold text-[#FBF0F2]">Music videos</h2>
               {detail.musicVideos.length > 0 ? (
                 renderVideoGrid(detail.musicVideos)
               ) : (
-                <p className="py-8 text-sm text-[#6E788E]">No music videos found for this artist.</p>
+                <p className="py-8 text-sm text-[#9C8085]">No music videos found for this artist.</p>
               )}
             </section>
           )}

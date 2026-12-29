@@ -77,13 +77,13 @@ export function DiscoveryChartView({
   if (error || !chart) {
     return (
       <div className="py-12 text-center">
-        <AlertCircle size={28} className="mx-auto mb-3 text-[#FFD400]" />
+        <AlertCircle size={28} className="mx-auto mb-3 text-[#F28FB0]" />
         <p className="text-base font-semibold text-white">Chart unavailable</p>
         <p className="mt-1 text-sm text-zinc-400">{error || 'Unable to load this chart.'}</p>
         <button
           type="button"
           onClick={() => void loadChart()}
-          className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#FFD400] px-4 text-xs font-semibold text-[#080A0F]"
+          className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#F28FB0] px-4 text-xs font-semibold text-[#231316]"
         >
           <RefreshCw size={14} />
           <span>Retry</span>
@@ -146,7 +146,7 @@ export function DiscoveryChartView({
             await onSaveEntireChart(chart);
             setSavingAll(false);
           }}
-          className="soundline-transport-btn inline-flex h-10 items-center gap-1.5 rounded-lg px-4 text-xs font-medium text-[#EDF0F7] disabled:opacity-50 whitespace-nowrap shrink-0"
+          className="soundline-transport-btn inline-flex h-10 items-center gap-1.5 rounded-lg px-4 text-xs font-medium text-[#FBF0F2] disabled:opacity-50 whitespace-nowrap shrink-0"
         >
           {savingAll ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
           <span>{savingAll ? 'Saving playlist...' : 'Save top 12 to library'}</span>
@@ -173,7 +173,7 @@ export function DiscoveryChartView({
           <span className="text-right pr-1">Actions</span>
         </div>
 
-        <div className="divide-y divide-[#FFD400]/[0.05] pt-1">
+        <div className="divide-y divide-[#F28FB0]/[0.05] pt-1">
           {chart.tracks.map((item) => {
             const isLoadingThis = playingKey === item.id;
             const moveDelta =
@@ -184,11 +184,11 @@ export function DiscoveryChartView({
             return (
               <div
                 key={item.id}
-                className="group grid grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-3 py-2.5 transition-colors hover:bg-[#FFD400]/[0.07] md:grid-cols-[44px_minmax(0,2fr)_minmax(110px,1fr)_140px]"
+                className="group grid grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-3 py-2.5 transition-colors hover:bg-[#F28FB0]/[0.07] md:grid-cols-[44px_minmax(0,2fr)_minmax(110px,1fr)_140px]"
               >
                 <div className="text-center font-mono text-sm font-medium text-zinc-400 tabular-nums">
                   {isLoadingThis ? (
-                    <Loader2 size={15} className="mx-auto animate-spin text-[#FFD400]" />
+                    <Loader2 size={15} className="mx-auto animate-spin text-[#F28FB0]" />
                   ) : (
                     item.rank
                   )}
@@ -237,7 +237,7 @@ export function DiscoveryChartView({
                     onClick={() => onPlayChartTrack(item, chart, 'music')}
                     aria-label={`Play ${item.title}`}
                     title="Play song"
-                    className="flex h-8 w-8 items-center justify-center rounded-md text-zinc-300 transition-colors hover:bg-white/[0.08] hover:text-[#FFD400]"
+                    className="flex h-8 w-8 items-center justify-center rounded-md text-zinc-300 transition-colors hover:bg-white/[0.08] hover:text-[#F28FB0]"
                   >
                     <Play size={14} className="fill-current" />
                   </button>

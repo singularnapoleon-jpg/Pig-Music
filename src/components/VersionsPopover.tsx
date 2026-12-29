@@ -81,22 +81,22 @@ export function FormatsPopover({
         aria-label="Audio, video, and alternate versions"
         className="glass-drawer fixed right-4 bottom-[96px] z-50 flex w-[336px] max-w-[92vw] max-h-[68vh] flex-col overflow-hidden rounded-2xl border shadow-[0_24px_64px_rgba(0,0,0,0.82)] sm:right-7"
       >
-        <div className="border-b border-[#F0C946]/12 px-4 py-3">
+        <div className="border-b border-[#EE8AAE]/12 px-4 py-3">
           <p className="text-xs font-semibold text-[#F4F6FB]">Audio &amp; Video</p>
-          <p className="mt-0.5 truncate text-[11px] text-[#8B95AC]">
+          <p className="mt-0.5 truncate text-[11px] text-[#C2A6AB]">
             {track.title} · {track.artist}
           </p>
         </div>
 
         <div className="p-3">
-          <div className="flex items-center gap-1 rounded-xl border border-[#F0C946]/10 bg-[#0D1018] p-1">
+          <div className="flex items-center gap-1 rounded-xl border border-[#EE8AAE]/10 bg-[#281A16] p-1">
             <button
               type="button"
               onClick={() => onSetBackdropMode('video')}
               className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-medium transition-all ${
                 backdropMode === 'video'
-                  ? 'bg-[#F0C946]/14 text-[#FFE074]'
-                  : 'text-[#8B95AC] hover:text-[#F4F6FB]'
+                  ? 'bg-[#EE8AAE]/14 text-[#FFE074]'
+                  : 'text-[#C2A6AB] hover:text-[#F4F6FB]'
               }`}
             >
               <Clapperboard size={13} />
@@ -107,8 +107,8 @@ export function FormatsPopover({
               onClick={() => onSetBackdropMode('artwork')}
               className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-medium transition-all ${
                 backdropMode === 'artwork'
-                  ? 'bg-[#F0C946]/14 text-[#FFE074]'
-                  : 'text-[#8B95AC] hover:text-[#F4F6FB]'
+                  ? 'bg-[#EE8AAE]/14 text-[#FFE074]'
+                  : 'text-[#C2A6AB] hover:text-[#F4F6FB]'
               }`}
             >
               <ImageIcon size={13} />
@@ -119,14 +119,14 @@ export function FormatsPopover({
 
         <div className="soundline-scroll min-h-0 flex-1 overflow-y-auto px-2 pb-2">
           {loadingPair && alternates.length === 0 ? (
-            <div className="flex items-center justify-center gap-2 py-8 text-xs text-[#8B95AC]">
-              <Loader2 size={14} className="animate-spin text-[#F0C946]" />
+            <div className="flex items-center justify-center gap-2 py-8 text-xs text-[#C2A6AB]">
+              <Loader2 size={14} className="animate-spin text-[#EE8AAE]" />
               <span>Finding audio, video &amp; alternates...</span>
             </div>
           ) : alternates.length === 0 ? (
             <div className="flex flex-col items-center gap-1 py-8 text-center">
               <Music2 size={18} className="text-[#7A735E]" />
-              <p className="text-xs text-[#8B95AC]">No alternate formats found yet.</p>
+              <p className="text-xs text-[#C2A6AB]">No alternate formats found yet.</p>
             </div>
           ) : (
             <div className="space-y-0.5">
@@ -143,25 +143,25 @@ export function FormatsPopover({
                       onClose();
                     }}
                     className={`flex w-full items-center gap-2.5 rounded-xl p-2 text-left transition-colors ${
-                      selected ? 'soundline-active-row' : 'hover:bg-[#F0C946]/[0.08]'
+                      selected ? 'soundline-active-row' : 'hover:bg-[#EE8AAE]/[0.08]'
                     }`}
                   >
                     <ArtworkImage
                       src={alt.thumbnailUrl}
                       alt={alt.title}
-                      className="h-10 w-16 shrink-0 rounded-md border border-[#F0C946]/12"
+                      className="h-10 w-16 shrink-0 rounded-md border border-[#EE8AAE]/12"
                       iconSize={13}
                     />
                     <div className="min-w-0 flex-1">
                       <p
                         className={`truncate text-xs font-medium ${
-                          selected ? 'text-[#FFE074]' : 'text-[#EDF0F7]'
+                          selected ? 'text-[#FFE074]' : 'text-[#FBF0F2]'
                         }`}
                       >
                         {alt.originalTitle || alt.title}
                       </p>
-                      <p className="mt-0.5 flex items-center gap-1 truncate text-[11px] text-[#8B95AC]">
-                        <Icon size={11} className={selected ? 'text-[#F0C946] shrink-0' : 'text-[#6E788E] shrink-0'} />
+                      <p className="mt-0.5 flex items-center gap-1 truncate text-[11px] text-[#C2A6AB]">
+                        <Icon size={11} className={selected ? 'text-[#EE8AAE] shrink-0' : 'text-[#9C8085] shrink-0'} />
                         <span className="truncate">
                           {[label, formatDuration(alt.durationSeconds, alt.isLive)]
                             .filter(Boolean)
@@ -177,14 +177,14 @@ export function FormatsPopover({
           )}
         </div>
 
-        <div className="border-t border-[#F0C946]/12 p-2">
+        <div className="border-t border-[#EE8AAE]/12 p-2">
           <button
             type="button"
             onClick={() => {
               onOpenLyrics();
               onClose();
             }}
-            className="flex w-full items-center justify-center gap-2 rounded-lg py-2 text-xs font-medium text-[#DCE2EE] transition-colors hover:bg-[#F0C946]/10 hover:text-[#FFE074]"
+            className="flex w-full items-center justify-center gap-2 rounded-lg py-2 text-xs font-medium text-[#F2DFE2] transition-colors hover:bg-[#EE8AAE]/10 hover:text-[#FFE074]"
           >
             <AlignLeft size={13} />
             <span>Open synchronized lyrics</span>

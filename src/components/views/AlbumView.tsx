@@ -15,6 +15,7 @@ import { formatEditionMeta, formatReleaseLabel } from '../../lib/release';
 import { formatDuration, formatTotalDuration } from '../../lib/youtube';
 import type { AlbumDetail, AlbumTrackEntry, ArtistSongItem, SearchAlbumResult } from '../../types';
 import { ArtworkImage } from '../ArtworkImage';
+import { PigButtonEars } from '../PigDecorations';
 
 interface AlbumRecTrack extends ArtistSongItem {
   reason?: string;
@@ -154,8 +155,8 @@ export function AlbumView({
 
   if (!album && loading) {
     return (
-      <div className="flex items-center justify-center gap-2.5 py-24 text-sm text-[#9BA3B8]">
-        <Loader2 size={18} className="animate-spin text-[#FFD400]" />
+      <div className="flex items-center justify-center gap-2.5 py-24 text-sm text-[#CDB3B8]">
+        <Loader2 size={18} className="animate-spin text-[#F28FB0]" />
         <span>Loading album...</span>
       </div>
     );
@@ -165,7 +166,7 @@ export function AlbumView({
     return (
       <div className="soundline-surface-soft rounded-xl p-10 text-center">
         <Disc3 size={28} className="mx-auto mb-3 text-[#7A735E]" />
-        <p className="text-sm font-medium text-[#EDF0F7]">{error}</p>
+        <p className="text-sm font-medium text-[#FBF0F2]">{error}</p>
       </div>
     );
   }
@@ -175,16 +176,16 @@ export function AlbumView({
   return (
     <div className="animate-view-enter pb-14">
       {/* Header */}
-      <header className="mb-8 flex flex-col gap-6 border-b border-[#FFD400]/12 pb-7 sm:flex-row sm:items-end">
+      <header className="mb-8 flex flex-col gap-6 border-b border-[#F28FB0]/12 pb-7 sm:flex-row sm:items-end">
         <ArtworkImage
           src={album.artworkUrl}
           alt={album.title}
-          className="h-44 w-44 shrink-0 rounded-2xl border border-[#FFD400]/18 shadow-[0_20px_48px_rgba(0,0,0,0.48)] sm:h-52 sm:w-52"
+          className="h-44 w-44 shrink-0 rounded-2xl border border-[#F28FB0]/18 shadow-[0_20px_48px_rgba(0,0,0,0.48)] sm:h-52 sm:w-52"
           iconSize={48}
         />
 
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold tracking-wider text-[#FFE44D] uppercase">
+          <p className="text-xs font-semibold tracking-wider text-[#FFA6C4] uppercase">
             {[
               formatReleaseLabel(album.releaseType),
               album.genre,
@@ -193,7 +194,7 @@ export function AlbumView({
               .filter(Boolean)
               .join(' · ')}
           </p>
-          <h1 className="mt-1.5 text-3xl font-extrabold tracking-tight text-[#FAFAFA] sm:text-5xl">
+          <h1 className="mt-1.5 text-3xl font-extrabold tracking-tight text-[#FBF0F2] sm:text-5xl">
             {album.title}
           </h1>
           <p className="mt-3 text-sm text-[#C3CADB] tabular-nums">{metaLine}</p>
@@ -206,8 +207,9 @@ export function AlbumView({
                 if (isAlbumContextActive && isPlaying) onTogglePause();
                 else if (album.tracks.length > 0) onPlayAlbumTrack(album, album.tracks[0], false);
               }}
-              className="soundline-play-btn inline-flex h-11 items-center gap-2 rounded-full px-6 text-sm font-semibold whitespace-nowrap shrink-0"
+              className="group/pig soundline-play-btn relative inline-flex h-11 items-center gap-2 rounded-full px-6 text-sm font-semibold whitespace-nowrap shrink-0"
             >
+              <PigButtonEars className="-top-[5px] w-[34px]" />
               {isAlbumContextActive && isPlaying ? (
                 <Pause size={16} className="fill-current" />
               ) : (
@@ -252,14 +254,14 @@ export function AlbumView({
       {loading && album.tracks.length === 0 ? (
         <div className="space-y-2">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-12 rounded-lg bg-[#FFD400]/[0.05] animate-pulse" />
+            <div key={i} className="h-12 rounded-lg bg-[#F28FB0]/[0.05] animate-pulse" />
           ))}
         </div>
       ) : error && album.tracks.length === 0 ? (
-        <p className="py-8 text-center text-sm text-[#8B95AC]">{error}</p>
+        <p className="py-8 text-center text-sm text-[#C2A6AB]">{error}</p>
       ) : (
         <div>
-          <div className="grid grid-cols-[36px_minmax(0,1fr)_64px] items-center gap-3 border-b border-[#FFD400]/12 px-3 pb-2.5 text-xs font-medium text-[#6E788E]">
+          <div className="grid grid-cols-[36px_minmax(0,1fr)_64px] items-center gap-3 border-b border-[#F28FB0]/12 px-3 pb-2.5 text-xs font-medium text-[#9C8085]">
             <span className="text-center tabular-nums">#</span>
             <span>Title</span>
             <span className="flex justify-end" aria-label="Duration">
@@ -267,7 +269,7 @@ export function AlbumView({
             </span>
           </div>
 
-          <div className="divide-y divide-[#FFD400]/[0.05] pt-1">
+          <div className="divide-y divide-[#F28FB0]/[0.05] pt-1">
             {album.tracks.map((tr) => {
               const rowKey = `${album.collectionId}:${tr.trackNumber}`;
               const isResolving = resolvingTrackKey === rowKey;
@@ -285,31 +287,31 @@ export function AlbumView({
                     else onPlayAlbumTrack(album, tr, false);
                   }}
                   className={`group grid w-full grid-cols-[36px_minmax(0,1fr)_64px] items-center gap-3 rounded-lg px-3 py-3 text-left transition-colors ${
-                    isCurrent ? 'soundline-active-row' : 'hover:bg-[#FFD400]/[0.07]'
+                    isCurrent ? 'soundline-active-row' : 'hover:bg-[#F28FB0]/[0.07]'
                   }`}
                 >
                   <div className="flex items-center justify-center">
                     {isResolving ? (
-                      <Loader2 size={14} className="animate-spin text-[#FFD400]" />
+                      <Loader2 size={14} className="animate-spin text-[#F28FB0]" />
                     ) : isCurrent && isPlaying ? (
                       <>
                         <span className="flex h-3.5 items-end gap-[2px] group-hover:hidden" aria-hidden="true">
-                          <span className="eq-bar-1 h-full w-[3px] rounded-full bg-[#FFD400]" />
+                          <span className="eq-bar-1 h-full w-[3px] rounded-full bg-[#F28FB0]" />
                           <span className="eq-bar-2 h-full w-[3px] rounded-full bg-[#E5C74D]" />
-                          <span className="eq-bar-3 h-full w-[3px] rounded-full bg-[#FFD400]" />
+                          <span className="eq-bar-3 h-full w-[3px] rounded-full bg-[#F28FB0]" />
                         </span>
-                        <Pause size={14} className="hidden fill-current text-[#FFE44D] group-hover:block" />
+                        <Pause size={14} className="hidden fill-current text-[#FFA6C4] group-hover:block" />
                       </>
                     ) : (
                       <>
                         <span
                           className={`text-sm tabular-nums group-hover:hidden ${
-                            isCurrent ? 'font-semibold text-[#E5C74D]' : 'text-[#6E788E]'
+                            isCurrent ? 'font-semibold text-[#E5C74D]' : 'text-[#9C8085]'
                           }`}
                         >
                           {tr.trackNumber}
                         </span>
-                        <Play size={14} className="hidden fill-current text-[#FAFAFA] group-hover:block" />
+                        <Play size={14} className="hidden fill-current text-[#FBF0F2] group-hover:block" />
                       </>
                     )}
                   </div>
@@ -317,15 +319,15 @@ export function AlbumView({
                   <div className="min-w-0">
                     <p
                       className={`truncate text-sm font-medium ${
-                        isCurrent ? 'text-[#FFE44D]' : 'text-[#EDF0F7] group-hover:text-[#FAFAFA]'
+                        isCurrent ? 'text-[#FFA6C4]' : 'text-[#FBF0F2] group-hover:text-[#FBF0F2]'
                       }`}
                     >
                       {tr.title}
                     </p>
-                    <p className="truncate text-xs text-[#8B95AC]">{tr.artist}</p>
+                    <p className="truncate text-xs text-[#C2A6AB]">{tr.artist}</p>
                   </div>
 
-                  <span className="text-right font-mono text-xs text-[#7A849A] tabular-nums">
+                  <span className="text-right font-mono text-xs text-[#AB8E93] tabular-nums">
                     {tr.durationSeconds > 0 ? formatDuration(tr.durationSeconds) : '--:--'}
                   </span>
                 </button>
@@ -341,8 +343,8 @@ export function AlbumView({
           {(recLoading || recommended.length > 0) && (
             <section className="mt-10 border-t border-white/[0.07] pt-7">
               <div className="mb-4 flex items-center gap-2">
-                <Sparkles size={15} className="text-[#FFD400]" />
-                <h2 className="text-lg font-bold tracking-tight text-[#FAFAFA]">
+                <Sparkles size={15} className="text-[#F28FB0]" />
+                <h2 className="text-lg font-bold tracking-tight text-[#FBF0F2]">
                   Recommended based on this album
                 </h2>
               </div>
@@ -358,7 +360,7 @@ export function AlbumView({
                   {recommended.map((song) => (
                     <div
                       key={song.id}
-                      className="group flex items-center gap-3 rounded-xl border border-transparent px-2.5 py-2 transition-colors hover:border-[#FFD400]/18 hover:bg-[#FFD400]/[0.06]"
+                      className="group flex items-center gap-3 rounded-xl border border-transparent px-2.5 py-2 transition-colors hover:border-[#F28FB0]/18 hover:bg-[#F28FB0]/[0.06]"
                     >
                       <button
                         type="button"
@@ -373,14 +375,14 @@ export function AlbumView({
                             iconSize={15}
                           />
                           <span className="absolute inset-0 flex items-center justify-center bg-black/45 opacity-0 transition-opacity group-hover:opacity-100">
-                            <Play size={13} className="translate-x-[1px] fill-current text-[#FFE44D]" />
+                            <Play size={13} className="translate-x-[1px] fill-current text-[#FFA6C4]" />
                           </span>
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-medium text-[#EDF0F7] group-hover:text-[#FFE44D]">
+                          <p className="truncate text-sm font-medium text-[#FBF0F2] group-hover:text-[#FFA6C4]">
                             {song.title}
                           </p>
-                          <p className="truncate text-xs text-[#8B95AC]">
+                          <p className="truncate text-xs text-[#C2A6AB]">
                             {song.artist}
                             {song.reason ? ` · ${song.reason}` : ''}
                           </p>
@@ -393,7 +395,7 @@ export function AlbumView({
                           onClick={() => onQueueRecommendedSong(song)}
                           title="Add to queue"
                           aria-label={`Add ${song.title} to queue`}
-                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#7E889F] opacity-0 transition-all hover:bg-white/[0.08] hover:text-[#FFE44D] group-hover:opacity-100 focus-visible:opacity-100"
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#7E889F] opacity-0 transition-all hover:bg-white/[0.08] hover:text-[#FFA6C4] group-hover:opacity-100 focus-visible:opacity-100"
                         >
                           <Plus size={15} />
                         </button>

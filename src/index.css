@@ -6,16 +6,16 @@
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  /* Razor-sharp Pure Black + High-Voltage Electric Yellow palette */
-  --color-canvas: #050507;
-  --color-surface: #0a0a0d;
-  --color-surface-elevated: #111115;
-  --color-surface-hover: #18181e;
-  --color-accent: #ffd400;
-  --color-accent-hover: #ffe44d;
-  --color-accent-soft: #ffea78;
-  --color-accent-muted: #c9a700;
-  --color-ink-warm: #fafafa;
+  /* Stylized Pig Lounge: Roasted Espresso Brown + Blush Piglet Pink palette */
+  --color-canvas: #1a110e;
+  --color-surface: #231714;
+  --color-surface-elevated: #2e1f1a;
+  --color-surface-hover: #3a2721;
+  --color-accent: #f28fb0;
+  --color-accent-hover: #ffa6c4;
+  --color-accent-soft: #f9c4d6;
+  --color-accent-muted: #b86b85;
+  --color-ink-warm: #fbf0f2;
 }
 
 @layer base {
@@ -24,8 +24,8 @@
   #root {
     height: 100%;
     overflow: hidden;
-    background-color: #050507;
-    color: #fafafa;
+    background-color: #1a110e;
+    color: #fbf0f2;
     font-family: var(--font-sans);
     letter-spacing: -0.01em;
     -webkit-font-smoothing: antialiased;
@@ -37,7 +37,7 @@
   h3,
   h4 {
     font-family: var(--font-display);
-    letter-spacing: -0.03em;
+    letter-spacing: -0.025em;
     text-wrap: balance;
   }
 
@@ -52,7 +52,7 @@
   input:focus-visible,
   textarea:focus-visible,
   select:focus-visible {
-    outline: 2px solid #ffd400;
+    outline: 2px solid #f28fb0;
     outline-offset: 2px;
   }
 }
@@ -63,7 +63,7 @@
   inset: 0;
   overflow: hidden;
   pointer-events: none;
-  background-color: #050507;
+  background-color: #1a110e;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -83,66 +83,68 @@
   border-radius: 0 !important;
 }
 
-/* Sharp obsidian base canvas (dominant album colors layer cleanly right above this) */
+/* Warm roasted cocoa base canvas with ultra-subtle rose warmth */
 .soundline-canvas-bg {
-  background: #050507;
+  background: radial-gradient(circle at 12% 8%, rgba(242, 143, 176, 0.08) 0%, transparent 45%),
+    radial-gradient(circle at 88% 92%, rgba(168, 102, 74, 0.1) 0%, transparent 48%),
+    #1a110e;
   transition: background 900ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Sharp matte architectural hardware chrome */
+/* Warm truffle-brown frosted glass chrome */
 .glass-header {
-  background: rgba(5, 5, 7, 0.72);
-  border-color: rgba(255, 255, 255, 0.09);
-  backdrop-filter: blur(22px) saturate(140%);
-  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  background: rgba(29, 19, 16, 0.8);
+  border-color: rgba(242, 143, 176, 0.14);
+  backdrop-filter: blur(22px) saturate(125%);
+  -webkit-backdrop-filter: blur(22px) saturate(125%);
 }
 
 .glass-sidebar-left {
-  background: rgba(5, 5, 7, 0.68);
-  border-color: rgba(255, 255, 255, 0.09);
-  backdrop-filter: blur(20px) saturate(135%);
-  -webkit-backdrop-filter: blur(20px) saturate(135%);
+  background: rgba(26, 17, 14, 0.82);
+  border-color: rgba(242, 143, 176, 0.13);
+  backdrop-filter: blur(20px) saturate(125%);
+  -webkit-backdrop-filter: blur(20px) saturate(125%);
 }
 
 .glass-sidebar-right {
-  background: rgba(5, 5, 7, 0.76);
-  border-color: rgba(255, 255, 255, 0.09);
-  backdrop-filter: blur(22px) saturate(135%);
-  -webkit-backdrop-filter: blur(22px) saturate(135%);
+  background: rgba(29, 19, 16, 0.84);
+  border-color: rgba(242, 143, 176, 0.14);
+  backdrop-filter: blur(22px) saturate(125%);
+  -webkit-backdrop-filter: blur(22px) saturate(125%);
 }
 
 .glass-surface {
-  background-color: rgba(5, 5, 7, 0.72);
-  backdrop-filter: blur(24px) saturate(135%);
-  -webkit-backdrop-filter: blur(24px) saturate(135%);
+  background-color: rgba(26, 17, 14, 0.78);
+  backdrop-filter: blur(24px) saturate(125%);
+  -webkit-backdrop-filter: blur(24px) saturate(125%);
 }
 
 .glass-dock {
-  background: rgba(5, 5, 7, 0.86);
-  border-top: 1px solid rgba(255, 255, 255, 0.11);
-  backdrop-filter: blur(28px) saturate(145%);
-  -webkit-backdrop-filter: blur(28px) saturate(145%);
+  background: rgba(26, 17, 14, 0.9);
+  border-top: 1px solid rgba(242, 143, 176, 0.16);
+  backdrop-filter: blur(28px) saturate(135%);
+  -webkit-backdrop-filter: blur(28px) saturate(135%);
 }
 
 .glass-drawer {
-  background: rgba(10, 10, 13, 0.96);
-  border-color: rgba(255, 255, 255, 0.12);
+  background: rgba(38, 25, 21, 0.96);
+  border-color: rgba(242, 143, 176, 0.2);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
+  box-shadow: 0 24px 60px rgba(10, 5, 4, 0.75);
 }
 
 .amuse-glass {
-  background: rgba(10, 10, 13, 0.76);
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  backdrop-filter: blur(18px) saturate(130%);
-  -webkit-backdrop-filter: blur(18px) saturate(130%);
+  background: rgba(35, 23, 20, 0.82);
+  border: 1px solid rgba(242, 143, 176, 0.18);
+  backdrop-filter: blur(18px) saturate(125%);
+  -webkit-backdrop-filter: blur(18px) saturate(125%);
 }
 
-/* Sharp clean modern media card */
+/* Warm cocoa media card with gentle blush-pink hover lift */
 .soundline-card {
-  background: rgba(10, 10, 13, 0.42);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(41, 27, 23, 0.62);
+  border: 1px solid rgba(242, 143, 176, 0.12);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   transition:
@@ -152,17 +154,17 @@
 }
 
 .soundline-card:hover {
-  background: rgba(18, 18, 22, 0.78);
-  border-color: rgba(255, 212, 0, 0.42);
+  background: rgba(56, 37, 31, 0.86);
+  border-color: rgba(242, 143, 176, 0.45);
   transform: translateY(-1px);
 }
 
-/* Striking high-contrast electric yellow play/pause button */
+/* Signature solid piglet-pink play/pause primary action */
 .soundline-play-btn {
-  background: #ffd400;
-  color: #050507;
-  border: 1px solid #ffe44d;
-  box-shadow: 0 4px 20px rgba(255, 212, 0, 0.25);
+  background: #f596b7;
+  color: #231316;
+  border: 1px solid #f596b7;
+  box-shadow: 0 4px 18px rgba(245, 150, 183, 0.3);
   transition:
     background-color 140ms ease,
     transform 140ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -170,9 +172,10 @@
 }
 
 .soundline-play-btn:hover:not(:disabled) {
-  background: #ffe44d;
+  background: #ffadc9;
+  border-color: #ffadc9;
   transform: scale(1.04);
-  box-shadow: 0 6px 26px rgba(255, 212, 0, 0.4);
+  box-shadow: 0 6px 24px rgba(245, 150, 183, 0.45);
 }
 
 .soundline-play-btn:active:not(:disabled) {
@@ -180,13 +183,31 @@
 }
 
 .soundline-play-btn:disabled {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.3);
+  background: #f596b7;
+  border-color: #f596b7;
+  color: #231316;
+  opacity: 1;
   box-shadow: none;
 }
 
-/* Sharp ghost transport controls */
+@keyframes pig-record-turn {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.pig-record-spin {
+  animation: pig-record-turn 4.2s linear infinite;
+}
+
+.pig-record-paused {
+  animation-play-state: paused;
+}
+
+/* Soft ghost transport controls */
 .soundline-transport-btn {
   background: transparent;
   border: 1px solid transparent;
@@ -197,38 +218,38 @@
 }
 
 .soundline-transport-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.08);
-  color: #ffffff;
+  background: rgba(242, 143, 176, 0.12);
+  color: #fbf0f2;
 }
 
 .soundline-transport-btn:active:not(:disabled) {
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(242, 143, 176, 0.2);
 }
 
 .soundline-transport-btn-active {
-  background: rgba(255, 212, 0, 0.1);
-  border: 1px solid rgba(255, 212, 0, 0.38);
-  color: #ffd400;
+  background: rgba(242, 143, 176, 0.16);
+  border: 1px solid rgba(242, 143, 176, 0.42);
+  color: #f9b4cb;
 }
 
-/* Sleek, symmetrical active row highlight — uniform hairline ring, no thick side bar */
+/* Symmetrical active row highlight — blush rose ring on cocoa surface */
 .soundline-active-row {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 212, 0, 0.34);
+  background: rgba(242, 143, 176, 0.12);
+  border: 1px solid rgba(242, 143, 176, 0.38);
 }
 
-/* Crisp elevated panel */
+/* Elevated truffle panel */
 .soundline-surface-soft {
-  background: rgba(10, 10, 13, 0.62);
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(38, 25, 21, 0.72);
+  border: 1px solid rgba(242, 143, 176, 0.14);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
 }
 
-/* Custom sleek scrollbar */
+/* Custom warm scrollbar */
 .soundline-scroll {
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+  scrollbar-color: rgba(242, 143, 176, 0.24) transparent;
 }
 
 .soundline-scroll::-webkit-scrollbar {
@@ -241,12 +262,12 @@
 }
 
 .soundline-scroll::-webkit-scrollbar-thumb {
-  background-color: rgba(255, 255, 255, 0.16);
-  border-radius: 2px;
+  background-color: rgba(242, 143, 176, 0.24);
+  border-radius: 999px;
 }
 
 .soundline-scroll::-webkit-scrollbar-thumb:hover {
-  background-color: #ffd400;
+  background-color: #f28fb0;
 }
 
 /* Range slider styling for seek & volume */
@@ -259,20 +280,20 @@ input[type="range"].soundline-range {
 
 input[type="range"].soundline-range::-webkit-slider-runnable-track {
   height: 3px;
-  border-radius: 0;
+  border-radius: 999px;
   background: transparent;
 }
 
 input[type="range"].soundline-range::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 11px;
-  height: 11px;
-  margin-top: -4px;
-  border-radius: 2px;
-  background: #ffd400;
-  border: 1px solid #050507;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+  width: 12px;
+  height: 12px;
+  margin-top: -4.5px;
+  border-radius: 999px;
+  background: #f28fb0;
+  border: 2px solid #231714;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
   opacity: 0;
   transform: scale(0.84);
   transition: opacity 120ms ease, transform 120ms ease;
@@ -286,12 +307,12 @@ input[type="range"].soundline-range:active::-webkit-slider-thumb {
 }
 
 input[type="range"].soundline-range::-moz-range-thumb {
-  width: 11px;
-  height: 11px;
-  border-radius: 2px;
-  background: #ffd400;
-  border: 1px solid #050507;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: #f28fb0;
+  border: 2px solid #231714;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
   opacity: 0;
   transform: scale(0.84);
   transition: opacity 120ms ease, transform 120ms ease;

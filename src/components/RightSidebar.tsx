@@ -77,10 +77,17 @@ export function RightSidebar({
   ];
 
   return (
-    <aside
-      aria-label="Playback panel"
-      className="glass-sidebar-right flex h-full w-[344px] max-w-[92vw] shrink-0 flex-col border-l text-[#EDF0F7]"
-    >
+    <>
+      <button
+        type="button"
+        aria-label="Close playback panel"
+        onClick={onClose}
+        className="fixed inset-0 z-40 bg-black/60 backdrop-blur-[2px] md:hidden"
+      />
+      <aside
+        aria-label="Playback panel"
+        className="glass-sidebar-right fixed inset-y-0 right-0 z-50 flex h-full w-full max-w-[360px] shrink-0 flex-col border-l text-[#FBF0F2] shadow-2xl md:static md:z-auto md:w-[344px] md:max-w-[92vw] md:shadow-none"
+      >
       {/* Header tabs + collapse control */}
       <div className="flex items-center justify-between gap-2 border-b border-white/[0.06] px-3 py-2.5">
         <div className="flex items-center gap-0.5 rounded-lg bg-[#0E121C] p-0.5">
@@ -94,8 +101,8 @@ export function RightSidebar({
                 onClick={() => onChangeTab(t.id)}
                 className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                   active
-                    ? 'bg-[#FFD400]/14 text-[#FFE44D]'
-                    : 'text-[#7E889F] hover:text-[#EDF0F7]'
+                    ? 'bg-[#F28FB0]/14 text-[#FFA6C4]'
+                    : 'text-[#7E889F] hover:text-[#FBF0F2]'
                 }`}
               >
                 <Icon size={13} />
@@ -153,7 +160,7 @@ export function RightSidebar({
                 onClick={onToggleAutoSimilar}
                 className={`rounded-md border px-2 py-1 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 ${
                   autoSimilar
-                    ? 'border-[#FFD400]/40 bg-[#FFD400]/14 text-[#FFD400]'
+                    ? 'border-[#F28FB0]/40 bg-[#F28FB0]/14 text-[#F28FB0]'
                     : 'border-white/10 bg-[#141418] text-zinc-400 hover:text-zinc-200'
                 }`}
               >
@@ -175,7 +182,7 @@ export function RightSidebar({
                     iconSize={14}
                   />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-semibold text-[#FFD400]">
+                    <p className="truncate text-xs font-semibold text-[#F28FB0]">
                       {currentTrack.title}
                     </p>
                     <p className="truncate text-[11px] text-zinc-400">{currentTrack.artist}</p>
@@ -202,7 +209,7 @@ export function RightSidebar({
                   type="button"
                   onClick={onRefillSimilar}
                   disabled={!currentTrack || loadingSimilar}
-                  className="inline-flex items-center gap-1 text-[11px] font-medium text-[#FFD400] hover:text-[#FFD400] disabled:opacity-40"
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-[#F28FB0] hover:text-[#F28FB0] disabled:opacity-40"
                 >
                   {loadingSimilar && <Loader2 size={10} className="animate-spin" />}
                   <span>Suggest</span>
@@ -281,6 +288,7 @@ export function RightSidebar({
           </div>
         )}
       </div>
-    </aside>
+      </aside>
+    </>
   );
 }

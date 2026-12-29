@@ -1,14 +1,16 @@
 import { useState } from 'react';
-import { Archive, Disc3, Heart, Library, ListMusic, Plus } from 'lucide-react';
+import { Archive, Clock, Disc3, Heart, Library, ListMusic, Plus } from 'lucide-react';
 import type { Playlist, Track, ViewRoute } from '../../types';
 import { ArtworkImage } from '../ArtworkImage';
 import { TrackTable } from '../TrackTable';
+import { PigVinyl } from '../PigDecorations';
 
 interface LibraryHubViewProps {
   playlists: Playlist[];
   tracks: Track[];
   likedCount: number;
   savedAlbumsCount: number;
+  historyCount?: number;
   trackMap: Map<string, Track>;
   likedSet: Set<string>;
   currentTrackId: string | null;
@@ -30,6 +32,7 @@ export function LibraryHubView({
   tracks,
   likedCount,
   savedAlbumsCount,
+  historyCount = 0,
   trackMap,
   likedSet,
   currentTrackId,
@@ -50,25 +53,28 @@ export function LibraryHubView({
   return (
     <div className="animate-view-enter pb-16 pt-2">
       <div className="mb-7 flex flex-wrap items-end justify-between gap-4 border-b border-white/[0.1] pb-6">
-        <div>
-          <p className="text-[11px] font-bold tracking-[0.18em] text-[#FFD400] uppercase">
-            Collection
-          </p>
-          <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
-            Library
-          </h1>
-          <p className="mt-1.5 text-xs text-zinc-400 tabular-nums sm:text-sm">
-            {likedCount} liked · {savedAlbumsCount} saved {savedAlbumsCount === 1 ? 'album' : 'albums'} ·{' '}
-            {playlists.length} {playlists.length === 1 ? 'playlist' : 'playlists'} · {tracks.length}{' '}
-            {tracks.length === 1 ? 'track' : 'tracks'}
-          </p>
+        <div className="flex items-center gap-4">
+          <PigVinyl size={60} className="hidden shrink-0 sm:block" />
+          <div>
+            <p className="text-[11px] font-bold tracking-[0.18em] text-[#F28FB0] uppercase">
+              Collection
+            </p>
+            <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight text-[#FBF0F2] sm:text-4xl">
+              Library
+            </h1>
+            <p className="mt-1.5 text-xs text-[#C2A6AB] tabular-nums sm:text-sm">
+              {likedCount} liked · {savedAlbumsCount} saved {savedAlbumsCount === 1 ? 'album' : 'albums'} ·{' '}
+              {playlists.length} {playlists.length === 1 ? 'playlist' : 'playlists'} · {tracks.length}{' '}
+              {tracks.length === 1 ? 'track' : 'tracks'}
+            </p>
+          </div>
         </div>
 
         <div className="flex items-center gap-2.5">
           <button
             type="button"
             onClick={onOpenBackup}
-            className="inline-flex h-9 shrink-0 items-center gap-2 rounded-md border border-white/[0.14] bg-black/50 px-3.5 text-xs font-semibold text-zinc-200 transition-colors hover:border-[#FFD400]/60 hover:text-white whitespace-nowrap"
+            className="inline-flex h-9 shrink-0 items-center gap-2 rounded-md border border-white/[0.14] bg-black/50 px-3.5 text-xs font-semibold text-zinc-200 transition-colors hover:border-[#F28FB0]/60 hover:text-white whitespace-nowrap"
           >
             <Archive size={14} />
             <span>Backup</span>
@@ -84,18 +90,18 @@ export function LibraryHubView({
         </div>
       </div>
 
-      {/* Unified Library anchors (Liked Songs, Saved Albums, Created Playlists, All Tracks) */}
-      <div className="mb-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {/* Unified Library anchors (Liked Songs, Saved Albums, Listening History, Created Playlists, All Tracks) */}
+      <div className="mb-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <button
           type="button"
           onClick={() => onNavigate({ type: 'liked' })}
           className="soundline-card group flex items-center gap-3.5 rounded-lg p-4 text-left"
         >
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-[#FFD400] text-[#050507]">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-[#F28FB0] text-[#1A110E]">
             <Heart size={19} className="fill-current" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <h2 className="truncate text-sm font-bold text-white group-hover:text-[#FFD400]">
+            <h2 className="truncate text-sm font-bold text-white group-hover:text-[#F28FB0]">
               Liked Songs
             </h2>
             <p className="mt-0.5 text-xs text-zinc-400 tabular-nums">{likedCount} saved</p>
@@ -107,11 +113,11 @@ export function LibraryHubView({
           onClick={() => onNavigate({ type: 'saved-albums' })}
           className="soundline-card group flex items-center gap-3.5 rounded-lg p-4 text-left"
         >
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-[#FFD400]/45 bg-[#FFD400]/12 text-[#FFD400]">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-[#F28FB0]/45 bg-[#F28FB0]/12 text-[#F28FB0]">
             <Disc3 size={19} aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <h2 className="truncate text-sm font-bold text-white group-hover:text-[#FFD400]">
+            <h2 className="truncate text-sm font-bold text-white group-hover:text-[#F28FB0]">
               Saved Albums
             </h2>
             <p className="mt-0.5 text-xs text-zinc-400 tabular-nums">{savedAlbumsCount} releases</p>
@@ -120,16 +126,34 @@ export function LibraryHubView({
 
         <button
           type="button"
+          onClick={() => onNavigate({ type: 'history' })}
+          className="soundline-card group flex items-center gap-3.5 rounded-lg p-4 text-left"
+        >
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-[#F28FB0]/30 bg-white/[0.06] text-[#F28FB0]">
+            <Clock size={19} aria-hidden="true" />
+          </div>
+          <div className="min-w-0">
+            <h2 className="truncate text-sm font-bold text-white group-hover:text-[#F28FB0]">
+              Listening History
+            </h2>
+            <p className="mt-0.5 text-xs text-zinc-400 tabular-nums">
+              {historyCount} {historyCount === 1 ? 'play' : 'plays'}
+            </p>
+          </div>
+        </button>
+
+        <button
+          type="button"
           onClick={() => setSection('playlists')}
           className={`soundline-card group flex items-center gap-3.5 rounded-lg p-4 text-left ${
-            section === 'playlists' ? 'border-[#FFD400]/55 bg-white/[0.06]' : ''
+            section === 'playlists' ? 'border-[#F28FB0]/55 bg-white/[0.06]' : ''
           }`}
         >
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-white/[0.15] bg-white/[0.06] text-white">
             <ListMusic size={19} aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <h2 className="truncate text-sm font-bold text-white group-hover:text-[#FFD400]">
+            <h2 className="truncate text-sm font-bold text-white group-hover:text-[#F28FB0]">
               Created Playlists
             </h2>
             <p className="mt-0.5 text-xs text-zinc-400 tabular-nums">
@@ -142,14 +166,14 @@ export function LibraryHubView({
           type="button"
           onClick={() => setSection('tracks')}
           className={`soundline-card group flex items-center gap-3.5 rounded-lg p-4 text-left ${
-            section === 'tracks' ? 'border-[#FFD400]/55 bg-white/[0.06]' : ''
+            section === 'tracks' ? 'border-[#F28FB0]/55 bg-white/[0.06]' : ''
           }`}
         >
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-white/[0.15] bg-white/[0.06] text-zinc-200">
             <Library size={19} aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <h2 className="truncate text-sm font-bold text-white group-hover:text-[#FFD400]">
+            <h2 className="truncate text-sm font-bold text-white group-hover:text-[#F28FB0]">
               All Tracks
             </h2>
             <p className="mt-0.5 text-xs text-zinc-400 tabular-nums">{tracks.length} imported</p>
@@ -164,7 +188,7 @@ export function LibraryHubView({
           onClick={() => setSection('playlists')}
           className={`border-b-2 pb-2.5 text-xs font-bold tracking-wider uppercase transition-colors ${
             section === 'playlists'
-              ? 'border-[#FFD400] text-[#FFD400]'
+              ? 'border-[#F28FB0] text-[#F28FB0]'
               : 'border-transparent text-zinc-400 hover:text-white'
           }`}
         >
@@ -175,7 +199,7 @@ export function LibraryHubView({
           onClick={() => setSection('tracks')}
           className={`border-b-2 pb-2.5 text-xs font-bold tracking-wider uppercase transition-colors ${
             section === 'tracks'
-              ? 'border-[#FFD400] text-[#FFD400]'
+              ? 'border-[#F28FB0] text-[#F28FB0]'
               : 'border-transparent text-zinc-400 hover:text-white'
           }`}
         >
@@ -247,7 +271,7 @@ export function LibraryHubView({
                 />
                 <p
                   className={`mt-2.5 truncate text-sm font-bold ${
-                    isPlayingThis ? 'text-[#FFD400]' : 'text-white group-hover:text-[#FFD400]'
+                    isPlayingThis ? 'text-[#F28FB0]' : 'text-white group-hover:text-[#F28FB0]'
                   }`}
                 >
                   {playlist.name}

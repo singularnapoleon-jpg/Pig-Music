@@ -53,7 +53,7 @@ export function TrackTable({
   return (
     <div className="w-full">
       <div
-        className={`grid items-center gap-3 border-b border-[#FFD400]/12 px-3 pb-2.5 text-xs font-medium text-[#6E788E] ${
+        className={`grid items-center gap-3 border-b border-[#F28FB0]/12 px-3 pb-2.5 text-xs font-medium text-[#9C8085] ${
           showAddedColumn
             ? 'grid-cols-[28px_minmax(0,1fr)_auto] md:grid-cols-[32px_minmax(0,2fr)_minmax(110px,1fr)_140px_64px]'
             : 'grid-cols-[28px_minmax(0,1fr)_auto] md:grid-cols-[32px_minmax(0,2fr)_140px_64px]'
@@ -68,7 +68,7 @@ export function TrackTable({
         </span>
       </div>
 
-      <div className="divide-y divide-[#FFD400]/[0.05] pt-1">
+      <div className="divide-y divide-[#F28FB0]/[0.05] pt-1">
         {tracks.map((track, idx) => {
           const isCurrent = track.id === currentTrackId;
           const isLiked = likedSet.has(track.id);
@@ -93,7 +93,7 @@ export function TrackTable({
                 showAddedColumn
                   ? 'grid-cols-[28px_minmax(0,1fr)_auto] md:grid-cols-[32px_minmax(0,2fr)_minmax(110px,1fr)_140px_64px]'
                   : 'grid-cols-[28px_minmax(0,1fr)_auto] md:grid-cols-[32px_minmax(0,2fr)_140px_64px]'
-              } ${isCurrent ? 'soundline-active-row' : 'hover:bg-[#FFD400]/[0.07]'}`}
+              } ${isCurrent ? 'soundline-active-row' : 'hover:bg-[#F28FB0]/[0.07]'}`}
             >
               {/* Index / Play button / Equalizer */}
               <div className="flex h-8 w-7 items-center justify-center md:w-8">
@@ -110,17 +110,17 @@ export function TrackTable({
                   {isCurrent && isPlaying ? (
                     <>
                       <span className="flex h-3.5 items-end gap-[2px] group-hover:hidden" aria-hidden="true">
-                        <span className="eq-bar-1 h-full w-[3px] rounded-full bg-[#FFD400]" />
-                        <span className="eq-bar-2 h-full w-[3px] rounded-full bg-[#FFD400]" />
-                        <span className="eq-bar-3 h-full w-[3px] rounded-full bg-[#FFD400]" />
+                        <span className="eq-bar-1 h-full w-[3px] rounded-full bg-[#F28FB0]" />
+                        <span className="eq-bar-2 h-full w-[3px] rounded-full bg-[#F28FB0]" />
+                        <span className="eq-bar-3 h-full w-[3px] rounded-full bg-[#F28FB0]" />
                       </span>
-                      <Pause size={15} className="hidden fill-current text-[#FFD400] group-hover:block" />
+                      <Pause size={15} className="hidden fill-current text-[#F28FB0] group-hover:block" />
                     </>
                   ) : (
                     <>
                       <span
                         className={`text-sm tabular-nums group-hover:hidden ${
-                          isCurrent ? 'font-medium text-[#FFD400]' : 'text-zinc-400'
+                          isCurrent ? 'font-medium text-[#F28FB0]' : 'text-zinc-400'
                         }`}
                       >
                         {idx + 1}
@@ -142,12 +142,12 @@ export function TrackTable({
                 <div className="min-w-0">
                   <p
                     className={`truncate text-sm font-medium leading-snug ${
-                      isCurrent ? 'text-[#FFE44D]' : 'text-[#EDF0F7] group-hover:text-[#FAFAFA]'
+                      isCurrent ? 'text-[#FFA6C4]' : 'text-[#FBF0F2] group-hover:text-[#FBF0F2]'
                     }`}
                   >
                     {track.title}
                   </p>
-                  <p className="truncate text-xs text-[#8B95AC]">
+                  <p className="truncate text-xs text-[#C2A6AB]">
                     {track.artist}
                     {track.isLive ? ' · Live stream' : ''}
                   </p>
@@ -156,7 +156,7 @@ export function TrackTable({
 
               {/* Added date */}
               {showAddedColumn && (
-                <div className="hidden truncate text-xs text-[#7A849A] md:block">
+                <div className="hidden truncate text-xs text-[#AB8E93] md:block">
                   {formatRelativeDate(track.addedAt)}
                 </div>
               )}
@@ -173,7 +173,7 @@ export function TrackTable({
                   title={isLiked ? 'Unlike' : 'Like'}
                   className={`flex h-8 w-8 items-center justify-center rounded-md transition-colors ${
                     isLiked
-                      ? 'text-[#FFD400] hover:text-[#FFD400]'
+                      ? 'text-[#F28FB0] hover:text-[#F28FB0]'
                       : 'text-zinc-400 opacity-0 hover:bg-white/[0.06] hover:text-white group-hover:opacity-100 focus-visible:opacity-100'
                   }`}
                 >
@@ -259,14 +259,14 @@ export function TrackTable({
                   }}
                   aria-label={isLiked ? `Unlike ${track.title}` : `Like ${track.title}`}
                   className={`flex h-8 w-8 items-center justify-center rounded-md md:hidden ${
-                    isLiked ? 'text-[#FFD400]' : 'text-zinc-400'
+                    isLiked ? 'text-[#F28FB0]' : 'text-zinc-400'
                   }`}
                 >
                   <Heart size={15} className={isLiked ? 'fill-current' : ''} />
                 </button>
                 <span
                   className={`font-mono text-xs tabular-nums ${
-                    track.isLive ? 'text-[#FFD400]' : 'text-zinc-400'
+                    track.isLive ? 'text-[#F28FB0]' : 'text-zinc-400'
                   }`}
                 >
                   {formatDuration(track.durationSeconds, track.isLive)}

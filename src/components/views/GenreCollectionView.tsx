@@ -52,8 +52,8 @@ export function GenreCollectionView({
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center gap-3 py-28 text-sm text-[#9BA3B8]">
-        <Loader2 size={22} className="animate-spin text-[#FFD400]" />
+      <div className="flex flex-col items-center justify-center gap-3 py-28 text-sm text-[#CDB3B8]">
+        <Loader2 size={22} className="animate-spin text-[#F28FB0]" />
         <span>Loading genre collection...</span>
       </div>
     );
@@ -62,11 +62,11 @@ export function GenreCollectionView({
   if (error || !detail) {
     return (
       <div className="space-y-4 py-16 text-center">
-        <p className="text-sm text-[#9BA3B8]">{error || 'Genre collection unavailable.'}</p>
+        <p className="text-sm text-[#CDB3B8]">{error || 'Genre collection unavailable.'}</p>
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.1] px-4 py-2 text-xs font-medium text-[#FAFAFA] hover:border-[#FFD400]/40"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.1] px-4 py-2 text-xs font-medium text-[#FBF0F2] hover:border-[#F28FB0]/40"
         >
           <ArrowLeft size={14} />
           <span>All genres</span>
@@ -83,14 +83,14 @@ export function GenreCollectionView({
       <button
         type="button"
         onClick={onBack}
-        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#9BA3B8] transition-colors hover:text-[#FAFAFA]"
+        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#CDB3B8] transition-colors hover:text-[#FBF0F2]"
       >
         <ArrowLeft size={14} />
         <span>All genres</span>
       </button>
 
       {/* Album-style collection header */}
-      <header className="relative overflow-hidden rounded-3xl border border-white/[0.08] bg-[#0A0A0D] p-6 sm:p-8">
+      <header className="relative overflow-hidden rounded-3xl border border-white/[0.08] bg-[#231714] p-6 sm:p-8">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -top-28 -right-24 h-72 w-72 rounded-full opacity-20 blur-3xl"
@@ -98,9 +98,9 @@ export function GenreCollectionView({
         />
 
         <div className="relative flex flex-col gap-6 sm:flex-row sm:items-end">
-          <div className="h-36 w-36 shrink-0 overflow-hidden rounded-2xl border border-white/[0.1] bg-[#0A0A0D] shadow-2xl sm:h-44 sm:w-44">
+          <div className="h-36 w-36 shrink-0 overflow-hidden rounded-2xl border border-white/[0.1] bg-[#231714] shadow-2xl sm:h-44 sm:w-44">
             {heroCovers.length >= 4 ? (
-              <div className="grid h-full w-full grid-cols-2 grid-rows-2 gap-px bg-[#050507]">
+              <div className="grid h-full w-full grid-cols-2 grid-rows-2 gap-px bg-[#1A110E]">
                 {heroCovers.map((url, idx) => (
                   <ArtworkImage
                     key={`${detail.id}-hero-${idx}`}
@@ -124,13 +124,13 @@ export function GenreCollectionView({
           </div>
 
           <div className="min-w-0 flex-1 space-y-2.5">
-            <p className="text-[11px] font-semibold tracking-[0.16em] text-[#FFD400] uppercase">
+            <p className="text-[11px] font-semibold tracking-[0.16em] text-[#F28FB0] uppercase">
               Genre Collection
             </p>
-            <h1 className="font-display text-4xl font-bold tracking-tight text-[#FAFAFA] sm:text-5xl">
+            <h1 className="font-display text-4xl font-bold tracking-tight text-[#FBF0F2] sm:text-5xl">
               {detail.name}
             </h1>
-            <p className="max-w-2xl text-sm leading-relaxed text-[#9BA3B8]">
+            <p className="max-w-2xl text-sm leading-relaxed text-[#CDB3B8]">
               {detail.description}
             </p>
 
@@ -148,14 +148,14 @@ export function GenreCollectionView({
                   <button
                     type="button"
                     onClick={() => onPlaySong(detail.tracks[0], detail.tracks, true)}
-                    className="inline-flex h-10 items-center gap-2 rounded-full border border-white/[0.12] bg-white/[0.04] px-5 text-xs font-medium text-[#FAFAFA] transition-colors hover:border-[#FFD400]/40 hover:bg-white/[0.08]"
+                    className="inline-flex h-10 items-center gap-2 rounded-full border border-white/[0.12] bg-white/[0.04] px-5 text-xs font-medium text-[#FBF0F2] transition-colors hover:border-[#F28FB0]/40 hover:bg-white/[0.08]"
                   >
                     <Shuffle size={14} />
                     <span>Shuffle</span>
                   </button>
                 </>
               )}
-              <span className="text-xs text-[#6E788E] tabular-nums">
+              <span className="text-xs text-[#9C8085] tabular-nums">
                 {detail.albums.length + detail.nicheAlbums.length} albums · {detail.tracks.length} tracks
               </span>
             </div>
@@ -166,7 +166,7 @@ export function GenreCollectionView({
       {/* Subgenres strip (plain interactive editorial links) */}
       {detail.subgenres.length > 0 && (
         <section className="space-y-2.5">
-          <h2 className="text-[11px] font-semibold tracking-[0.14em] text-[#6E788E] uppercase">
+          <h2 className="text-[11px] font-semibold tracking-[0.14em] text-[#9C8085] uppercase">
             Explore subgenres
           </h2>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -175,7 +175,7 @@ export function GenreCollectionView({
                 key={sub}
                 type="button"
                 onClick={() => onSearchSubgenre(sub)}
-                className="border-b border-transparent pb-0.5 text-sm font-medium text-[#C3CADB] transition-colors hover:border-[#FFD400] hover:text-[#FFE44D]"
+                className="border-b border-transparent pb-0.5 text-sm font-medium text-[#C3CADB] transition-colors hover:border-[#F28FB0] hover:text-[#FFA6C4]"
               >
                 {sub}
               </button>
@@ -187,7 +187,7 @@ export function GenreCollectionView({
       {/* Essential Albums */}
       {detail.albums.length > 0 && (
         <section className="space-y-4">
-          <h2 className="font-display text-xl font-bold tracking-tight text-[#FAFAFA]">
+          <h2 className="font-display text-xl font-bold tracking-tight text-[#FBF0F2]">
             Essential {detail.name} albums
           </h2>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
@@ -207,10 +207,10 @@ export function GenreCollectionView({
                     iconSize={28}
                   />
                 </div>
-                <p className="mt-2.5 truncate text-sm font-semibold text-[#FAFAFA]">
+                <p className="mt-2.5 truncate text-sm font-semibold text-[#FBF0F2]">
                   {album.title}
                 </p>
-                <p className="mt-0.5 truncate text-xs text-[#8B95AC]">
+                <p className="mt-0.5 truncate text-xs text-[#C2A6AB]">
                   {album.artist}
                   {album.year ? ` · ${album.year}` : ''}
                 </p>
@@ -223,10 +223,10 @@ export function GenreCollectionView({
       {/* Top Tracks */}
       {detail.tracks.length > 0 && (
         <section className="space-y-3">
-          <h2 className="font-display text-xl font-bold tracking-tight text-[#FAFAFA]">
+          <h2 className="font-display text-xl font-bold tracking-tight text-[#FBF0F2]">
             Key tracks
           </h2>
-          <div className="divide-y divide-white/[0.05] overflow-hidden rounded-2xl border border-white/[0.07] bg-[#0A0A0D]/75">
+          <div className="divide-y divide-white/[0.05] overflow-hidden rounded-2xl border border-white/[0.07] bg-[#231714]/75">
             {detail.tracks.slice(0, 14).map((song, idx) => (
               <button
                 key={`${song.id}-${idx}`}
@@ -234,7 +234,7 @@ export function GenreCollectionView({
                 onClick={() => onPlaySong(song, detail.tracks, false)}
                 className="group flex w-full items-center gap-3.5 px-4 py-2.5 text-left transition-colors hover:bg-white/[0.04]"
               >
-                <span className="w-5 shrink-0 text-right font-mono text-xs text-[#667085] tabular-nums group-hover:text-[#FFD400]">
+                <span className="w-5 shrink-0 text-right font-mono text-xs text-[#667085] tabular-nums group-hover:text-[#F28FB0]">
                   {idx + 1}
                 </span>
                 <ArtworkImage
@@ -244,10 +244,10 @@ export function GenreCollectionView({
                   iconSize={14}
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-[#FAFAFA] group-hover:text-[#FFE44D]">
+                  <p className="truncate text-sm font-medium text-[#FBF0F2] group-hover:text-[#FFA6C4]">
                     {song.title}
                   </p>
-                  <p className="truncate text-xs text-[#8B95AC]">
+                  <p className="truncate text-xs text-[#C2A6AB]">
                     {song.artist}
                     {song.album ? ` · ${song.album}` : ''}
                   </p>
@@ -265,10 +265,10 @@ export function GenreCollectionView({
       {detail.nicheAlbums.length > 0 && (
         <section className="space-y-4">
           <div>
-            <h2 className="font-display text-xl font-bold tracking-tight text-[#FAFAFA]">
+            <h2 className="font-display text-xl font-bold tracking-tight text-[#FBF0F2]">
               Deeper cuts
             </h2>
-            <p className="mt-0.5 text-xs text-[#8B95AC]">
+            <p className="mt-0.5 text-xs text-[#C2A6AB]">
               Less obvious releases and underground favorites across {detail.name}.
             </p>
           </div>
@@ -289,10 +289,10 @@ export function GenreCollectionView({
                     iconSize={28}
                   />
                 </div>
-                <p className="mt-2.5 truncate text-sm font-semibold text-[#FAFAFA]">
+                <p className="mt-2.5 truncate text-sm font-semibold text-[#FBF0F2]">
                   {album.title}
                 </p>
-                <p className="mt-0.5 truncate text-xs text-[#8B95AC]">
+                <p className="mt-0.5 truncate text-xs text-[#C2A6AB]">
                   {album.artist}
                   {album.year ? ` · ${album.year}` : ''}
                 </p>
@@ -305,7 +305,7 @@ export function GenreCollectionView({
       {/* Featured Artists */}
       {detail.artists.length > 0 && (
         <section className="space-y-4">
-          <h2 className="font-display text-xl font-bold tracking-tight text-[#FAFAFA]">
+          <h2 className="font-display text-xl font-bold tracking-tight text-[#FBF0F2]">
             Key artists
           </h2>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
@@ -323,11 +323,11 @@ export function GenreCollectionView({
                   className="h-24 w-24 rounded-full border border-white/[0.08] transition-transform duration-300 group-hover:scale-[1.04]"
                   iconSize={24}
                 />
-                <p className="mt-2.5 w-full truncate text-xs font-semibold text-[#FAFAFA]">
+                <p className="mt-2.5 w-full truncate text-xs font-semibold text-[#FBF0F2]">
                   {artist.name}
                 </p>
                 {artist.spotifyMonthlyListeners && artist.spotifyMonthlyListeners > 0 && (
-                  <p className="mt-0.5 w-full truncate text-[10.5px] text-[#7A849A] tabular-nums">
+                  <p className="mt-0.5 w-full truncate text-[10.5px] text-[#AB8E93] tabular-nums">
                     {artist.spotifyMonthlyListeners >= 1_000_000
                       ? `${(artist.spotifyMonthlyListeners / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`
                       : `${Math.round(artist.spotifyMonthlyListeners / 1_000)}K`}{' '}
@@ -344,7 +344,7 @@ export function GenreCollectionView({
       {/* Related genres */}
       {detail.relatedGenres.length > 0 && (
         <section className="space-y-3 border-t border-white/[0.06] pt-6">
-          <h2 className="text-[11px] font-semibold tracking-[0.14em] text-[#6E788E] uppercase">
+          <h2 className="text-[11px] font-semibold tracking-[0.14em] text-[#9C8085] uppercase">
             Related sounds
           </h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -353,15 +353,15 @@ export function GenreCollectionView({
                 key={rel.id}
                 type="button"
                 onClick={() => onOpenGenre(rel.id)}
-                className="group flex items-center justify-between rounded-xl border border-white/[0.07] bg-[#0A0A0D] px-4 py-3 text-left transition-colors hover:border-[#FFD400]/35 hover:bg-[#111520]"
+                className="group flex items-center justify-between rounded-xl border border-white/[0.07] bg-[#231714] px-4 py-3 text-left transition-colors hover:border-[#F28FB0]/35 hover:bg-[#2F1F1A]"
               >
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-[#FAFAFA]">{rel.name}</p>
-                  <p className="truncate text-xs text-[#8B95AC]">{rel.tagline}</p>
+                  <p className="truncate text-sm font-semibold text-[#FBF0F2]">{rel.name}</p>
+                  <p className="truncate text-xs text-[#C2A6AB]">{rel.tagline}</p>
                 </div>
                 <ArrowRight
                   size={15}
-                  className="shrink-0 text-[#FFD400] opacity-70 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100"
+                  className="shrink-0 text-[#F28FB0] opacity-70 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100"
                 />
               </button>
             ))}

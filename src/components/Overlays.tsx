@@ -11,6 +11,7 @@ import {
 import { formatDuration } from '../lib/youtube';
 import type { BackdropMode, Track, YouTubeSearchResult } from '../types';
 import { ArtworkImage } from './ArtworkImage';
+import { PigSilhouetteTiny } from './PigDecorations';
 import { LyricsView } from './LyricsView';
 
 /* ---------------- Floating Lyrics Overlay Drawer ---------------- */
@@ -152,7 +153,7 @@ export function QueueDrawer({
           onClick={onToggleAutoSimilar}
           className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 ${
             autoSimilar
-              ? 'border-[#F0C946]/45 bg-[#F0C946]/15 text-[#F5D45F]'
+              ? 'border-[#EE8AAE]/45 bg-[#EE8AAE]/15 text-[#F9B4CB]'
               : 'border-white/10 bg-white/[0.04] text-zinc-300 hover:bg-white/[0.08]'
           }`}
         >
@@ -172,7 +173,7 @@ export function QueueDrawer({
               iconSize={15}
             />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-[#F5D45F]">{currentTrack.title}</p>
+              <p className="truncate text-sm font-medium text-[#F9B4CB]">{currentTrack.title}</p>
               <p className="truncate text-xs text-zinc-400">{currentTrack.artist}</p>
             </div>
           </div>
@@ -185,7 +186,7 @@ export function QueueDrawer({
           type="button"
           onClick={onRefillSimilar}
           disabled={!currentTrack || loadingSimilar}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#F5D45F] hover:underline disabled:opacity-40"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#F9B4CB] hover:underline disabled:opacity-40"
         >
           {loadingSimilar && <Loader2 size={11} className="animate-spin" />}
           <span>Suggest similar</span>
@@ -194,9 +195,10 @@ export function QueueDrawer({
 
       <div className="soundline-scroll -mx-1 flex-1 space-y-1 overflow-y-auto px-1">
         {items.length === 0 ? (
-          <div className="py-10 text-center">
-            <p className="text-sm font-medium text-zinc-300">Queue is empty</p>
-            <p className="mt-1 text-xs text-zinc-500">
+          <div className="flex flex-col items-center py-10 text-center">
+            <PigSilhouetteTiny size={52} className="mb-3 opacity-90" />
+            <p className="text-sm font-medium text-[#F2DFE2]">Queue is empty</p>
+            <p className="mt-1 text-xs text-[#AB8E93]">
               Press Skip or click Suggest similar to load musically related tracks.
             </p>
           </div>
@@ -363,7 +365,7 @@ export function VersionsModal({
         <div className="soundline-scroll max-h-72 space-y-1.5 overflow-y-auto pr-1">
           {loadingPair && alternates.length === 0 ? (
             <div className="flex items-center justify-center gap-2 py-8 text-xs text-zinc-400">
-              <Loader2 size={15} className="animate-spin text-[#F0C946]" />
+              <Loader2 size={15} className="animate-spin text-[#EE8AAE]" />
               <span>Finding official video & audio versions...</span>
             </div>
           ) : alternates.length === 0 ? (
@@ -382,7 +384,7 @@ export function VersionsModal({
                     onClose();
                   }}
                   className={`flex w-full items-center gap-3 rounded-xl p-2 text-left transition-colors ${
-                    selected ? 'bg-[#F0C946]/15' : 'hover:bg-white/[0.06]'
+                    selected ? 'bg-[#EE8AAE]/15' : 'hover:bg-white/[0.06]'
                   }`}
                 >
                   <ArtworkImage
@@ -394,7 +396,7 @@ export function VersionsModal({
                   <div className="min-w-0 flex-1">
                     <p
                       className={`truncate text-xs font-medium ${
-                        selected ? 'text-[#F5D45F]' : 'text-zinc-100'
+                        selected ? 'text-[#F9B4CB]' : 'text-zinc-100'
                       }`}
                     >
                       {alt.originalTitle || alt.title}
@@ -409,7 +411,7 @@ export function VersionsModal({
                         .join(' · ')}
                     </p>
                   </div>
-                  {selected && <Check size={15} className="shrink-0 text-[#F5D45F]" />}
+                  {selected && <Check size={15} className="shrink-0 text-[#F9B4CB]" />}
                 </button>
               );
             })

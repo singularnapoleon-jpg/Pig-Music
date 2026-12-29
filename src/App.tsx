@@ -1,44 +1,90 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
+  Clock,
+  Disc3,
+  Home,
+  Library,
   Maximize2,
+  Menu,
+  Music,
   PanelLeft,
   PanelRight,
   Search,
-  Upload,
+  Settings,
+  Users,
   X,
 } from 'lucide-react';
 import { AddToPlaylistModal, BackupModal, PlaylistEditorModal } from './components/Modals';
 import { CantoLogo } from './components/AmuseLogo';
 import { LeftSidebar } from './components/LeftSidebar';
 import { type QueueDisplayItem } from './components/Overlays';
+import { PigPirateFlag } from './components/PigDecorations';
 import { PlayerBar } from './components/PlayerBar';
 import { RightSidebar } from './components/RightSidebar';
-import { StageView } from './components/StageView';
 import { FormatsPopover } from './components/VersionsPopover';
-import { FullscreenView } from './components/FullscreenView';
-import { AlbumView } from './components/views/AlbumView';
-import { ArtistView } from './components/views/ArtistView';
-import { DiscoveryChartView } from './components/views/DiscoveryChartView';
-import { GenreCollectionView } from './components/views/GenreCollectionView';
-import { GenresView } from './components/views/GenresView';
 import { HomeAlbumsView } from './components/views/HomeAlbumsView';
-import { HomeView } from './components/views/HomeView';
-import { ImportView } from './components/views/ImportView';
-import { LibraryHubView } from './components/views/LibraryHubView';
-import { PlaylistFinderView } from './components/views/PlaylistFinderView';
-import { PlaylistView } from './components/views/PlaylistView';
-import { SavedAlbumsView } from './components/views/SavedAlbumsView';
-import { SearchView } from './components/views/SearchView';
 import { useLibrary } from './hooks/useLibrary';
+import { useListeningHistory } from './hooks/useListeningHistory';
 import { useYouTubePlayer } from './hooks/useYouTubePlayer';
+import { cachedFetchJson, getPreloadBudget, preloadArtwork } from './lib/apiClient';
 import {
   normalizeTrackKey,
   pickNextSimilarTrack,
   rankSimilarLibraryTracks,
 } from './lib/smartQueue';
 import { createId } from './lib/youtube';
+
+// Code-split secondary views & heavy overlays so initial startup downloads only what Home needs
+const StageView = lazy(() =>
+  import('./components/StageView').then((m) => ({ default: m.StageView })),
+);
+const FullscreenView = lazy(() =>
+  import('./components/FullscreenView').then((m) => ({ default: m.FullscreenView })),
+);
+const SettingsModal = lazy(() =>
+  import('./components/SettingsModal').then((m) => ({ default: m.SettingsModal })),
+);
+const AlbumView = lazy(() =>
+  import('./components/views/AlbumView').then((m) => ({ default: m.AlbumView })),
+);
+const ArtistView = lazy(() =>
+  import('./components/views/ArtistView').then((m) => ({ default: m.ArtistView })),
+);
+const DiscoveryChartView = lazy(() =>
+  import('./components/views/DiscoveryChartView').then((m) => ({ default: m.DiscoveryChartView })),
+);
+const GenreCollectionView = lazy(() =>
+  import('./components/views/GenreCollectionView').then((m) => ({ default: m.GenreCollectionView })),
+);
+const GenresView = lazy(() =>
+  import('./components/views/GenresView').then((m) => ({ default: m.GenresView })),
+);
+const HistoryView = lazy(() =>
+  import('./components/views/HistoryView').then((m) => ({ default: m.HistoryView })),
+);
+const HomeView = lazy(() =>
+  import('./components/views/HomeView').then((m) => ({ default: m.HomeView })),
+);
+const ImportView = lazy(() =>
+  import('./components/views/ImportView').then((m) => ({ default: m.ImportView })),
+);
+const LibraryHubView = lazy(() =>
+  import('./components/views/LibraryHubView').then((m) => ({ default: m.LibraryHubView })),
+);
+const PlaylistFinderView = lazy(() =>
+  import('./components/views/PlaylistFinderView').then((m) => ({ default: m.PlaylistFinderView })),
+);
+const PlaylistView = lazy(() =>
+  import('./components/views/PlaylistView').then((m) => ({ default: m.PlaylistView })),
+);
+const SavedAlbumsView = lazy(() =>
+  import('./components/views/SavedAlbumsView').then((m) => ({ default: m.SavedAlbumsView })),
+);
+const SearchView = lazy(() =>
+  import('./components/views/SearchView').then((m) => ({ default: m.SearchView })),
+);
 import type {
   AlbumDetail,
   AlbumTrackEntry,
@@ -49,6 +95,7 @@ import type {
   ChartDetail,
   ChartTrackItem,
   FullscreenFormatMode,
+  ListeningHistoryEntry,
   LyricLine,
   LyricsResponse,
   PairedYouTubeResult,
@@ -204,6 +251,33 @@ export default function App() {
       return next;
     });
   }, []);
+  const [disableCaptionsByDefault, setDisableCaptionsByDefault] = useState<boolean>(() => {
+    try {
+      const stored = localStorage.getItem('amuse_disable_yt_captions_v1');
+      return stored === null ? true : stored === '1';
+    } catch {
+      return true;
+    }
+  });
+  const toggleDisableCaptions = useCallback(() => {
+    setDisableCaptionsByDefault((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('amuse_disable_yt_captions_v1', next ? '1' : '0');
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }, []);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const {
+    historyEntries,
+    recordHistorySession,
+    removeHistoryEntry,
+    clearHistory,
+  } = useListeningHistory();
+  const playbackSessionKeyRef = useRef<string | null>(null);
   const [fullscreenOpen, setFullscreenOpen] = useState(false);
   const [fullscreenFormat, setFullscreenFormat] = useState<FullscreenFormatMode>('audio');
   const [fullscreenLyrics, setFullscreenLyrics] = useState<{
@@ -262,11 +336,14 @@ export default function App() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/charts')
-      .then((r) => (r.ok ? r.json() : { charts: [] }))
-      .then((json: { charts?: ChartDefinition[] }) => {
+    cachedFetchJson<{ charts?: ChartDefinition[] }>('/api/charts', {
+      ttlMs: 30 * 60_000,
+      timeoutMs: 8000,
+      retries: 1,
+    })
+      .then((json) => {
         if (!cancelled) {
-          setCharts(Array.isArray(json.charts) ? json.charts : []);
+          setCharts(Array.isArray(json?.charts) ? json!.charts : []);
           setChartsLoading(false);
         }
       })
@@ -283,6 +360,14 @@ export default function App() {
   const [autoSimilar, setAutoSimilar] = useState(true);
   const [loadingSimilar, setLoadingSimilar] = useState(false);
   const [topSearch, setTopSearch] = useState('');
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [searchSuggestions, setSearchSuggestions] = useState<{
+    songs: ArtistSongItem[];
+    artists: ArtistSearchResult[];
+    albums: SearchAlbumResult[];
+    loading: boolean;
+  }>({ songs: [], artists: [], albums: [], loading: false });
+  const searchBoxRef = useRef<HTMLFormElement | null>(null);
   const [resolvingExternalKey, setResolvingExternalKey] = useState<string | null>(null);
 
   // Paired official music video / audio cache per track ID (+ fresh ref mirror for async handlers)
@@ -387,9 +472,104 @@ export default function App() {
     volume: data.volume,
     isMuted: data.isMuted,
     playbackRate: data.playbackRate,
+    disableCaptionsByDefault,
     onEnded: () => playNextRef.current(false),
     onDurationResolved: (youtubeId, dur) => updateTrackDuration(youtubeId, dur),
   });
+
+  // Record a listening history session ONLY once real playback begins (isPlaying === true)
+  // and activeVideoId matches the currently selected track's verified stream IDs.
+  useEffect(() => {
+    if (!isPlaying || !currentTrack || !activeVideoId) return;
+    const knownIds = new Set(
+      [
+        currentTrack.youtubeId,
+        currentTrack.audioYoutubeId,
+        currentTrack.musicVideoYoutubeId,
+        pairCacheRef.current[currentTrack.id]?.audio?.youtubeId,
+        pairCacheRef.current[currentTrack.id]?.video?.youtubeId,
+      ].filter(Boolean),
+    );
+    if (knownIds.size > 0 && !knownIds.has(activeVideoId)) return;
+    const sessionKey =
+      playbackSessionKeyRef.current || `${currentTrack.id}_${Date.now()}`;
+    playbackSessionKeyRef.current = sessionKey;
+    recordHistorySession({
+      sessionKey,
+      trackId: currentTrack.id,
+      youtubeId: currentTrack.audioYoutubeId || currentTrack.youtubeId || activeVideoId,
+      audioYoutubeId: currentTrack.audioYoutubeId,
+      musicVideoYoutubeId: currentTrack.musicVideoYoutubeId,
+      title: currentTrack.title,
+      artist: currentTrack.artist,
+      album: currentTrack.album,
+      genre: currentTrack.genre,
+      artworkUrl: currentTrack.artworkUrl,
+      thumbnailUrl: currentTrack.thumbnailUrl,
+      durationSeconds: currentTrack.durationSeconds,
+      playbackMode: backdropModeRef.current === 'video' && stageOpenRef.current ? 'video' : 'audio',
+    });
+  }, [isPlaying, activeVideoId, currentTrack, recordHistorySession]);
+
+  // Debounced live autocomplete suggestions using lightweight /api/search/suggest
+  useEffect(() => {
+    const cleaned = topSearch.trim();
+    if (!searchFocused || cleaned.length < 2) {
+      setSearchSuggestions({ songs: [], artists: [], albums: [], loading: false });
+      return;
+    }
+    const controller = new AbortController();
+    setSearchSuggestions((prev) => ({ ...prev, loading: true }));
+    const timer = window.setTimeout(() => {
+      fetch(`/api/search/suggest?q=${encodeURIComponent(cleaned)}`, {
+        signal: controller.signal,
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then(
+          (
+            payload: {
+              songs?: ArtistSongItem[];
+              artists?: ArtistSearchResult[];
+              albums?: SearchAlbumResult[];
+            } | null,
+          ) => {
+            if (controller.signal.aborted) return;
+            if (!payload) {
+              setSearchSuggestions({ songs: [], artists: [], albums: [], loading: false });
+              return;
+            }
+            setSearchSuggestions({
+              songs: Array.isArray(payload.songs) ? payload.songs.slice(0, 5) : [],
+              artists: Array.isArray(payload.artists) ? payload.artists.slice(0, 2) : [],
+              albums: Array.isArray(payload.albums) ? payload.albums.slice(0, 2) : [],
+              loading: false,
+            });
+          },
+        )
+        .catch(() => {
+          if (!controller.signal.aborted) {
+            setSearchSuggestions({ songs: [], artists: [], albums: [], loading: false });
+          }
+        });
+    }, 150);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [topSearch, searchFocused]);
+
+  // Close search dropdown on outside click
+  useEffect(() => {
+    if (!searchFocused) return;
+    const onDown = (e: MouseEvent) => {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(e.target as Node)) {
+        setSearchFocused(false);
+      }
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [searchFocused]);
 
   const isPlayingRef = useRef(isPlaying);
   const currentTimeRef = useRef(currentTime);
@@ -432,30 +612,72 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Silent background prefetch for the next track so skips resolve near-instantly
-  const prefetchPairForTrack = useCallback((track: Track | undefined) => {
-    if (!track) return;
-    const key = normalizeTrackKey(track.artist, track.title);
-    if (!key || pairByQueryCacheRef.current.has(key) || prefetchInFlightRef.current.has(key)) {
-      return;
-    }
-    prefetchInFlightRef.current.add(key);
-    fetch(
-      `/api/youtube/pair?artist=${encodeURIComponent(track.artist)}&title=${encodeURIComponent(track.title)}`,
-    )
-      .then((r) => (r.ok ? (r.json() as Promise<PairedYouTubeResult>) : null))
-      .then((pair) => {
-        if (pair && (pair.audio?.youtubeId || pair.video?.youtubeId)) {
-          pairByQueryCacheRef.current.set(key, pair);
-        }
-      })
-      .catch(() => {
-        // silent background prefetch failure
-      })
-      .finally(() => {
-        prefetchInFlightRef.current.delete(key);
-      });
-  }, []);
+  // Adaptive silent background prefetch for upcoming queue tracks (supports AbortSignal cancellation)
+  const prefetchPairForTrack = useCallback(
+    (track: Track | undefined, options?: { signal?: AbortSignal; preloadImage?: boolean }) => {
+      if (!track || options?.signal?.aborted) return;
+      if (options?.preloadImage !== false) {
+        const art = track.artworkUrl || track.thumbnailUrl;
+        if (art) preloadArtwork(art);
+      }
+      const key = normalizeTrackKey(track.artist, track.title);
+      if (!key || pairByQueryCacheRef.current.has(key) || prefetchInFlightRef.current.has(key)) {
+        return;
+      }
+      prefetchInFlightRef.current.add(key);
+      const durParam =
+        track.durationSeconds > 20 ? `&duration=${Math.round(track.durationSeconds)}` : '';
+      cachedFetchJson<PairedYouTubeResult>(
+        `/api/youtube/pair?artist=${encodeURIComponent(track.artist)}&title=${encodeURIComponent(track.title)}${durParam}`,
+        {
+          ttlMs: 20 * 60_000,
+          timeoutMs: 9000,
+          retries: 1,
+          signal: options?.signal,
+        },
+      )
+        .then((pair) => {
+          if (options?.signal?.aborted) return;
+          if (pair && (pair.audio?.youtubeId || pair.video?.youtubeId)) {
+            pairByQueryCacheRef.current.set(key, pair);
+            setPairCache((prev) => (prev[track.id] ? prev : { ...prev, [track.id]: pair }));
+          }
+        })
+        .catch(() => {
+          // silent background prefetch failure
+        })
+        .finally(() => {
+          prefetchInFlightRef.current.delete(key);
+        });
+    },
+    [],
+  );
+
+  // Intelligently preload the next 1-3 songs in the queue after active playback starts,
+  // adapting to network speed & device memory and cancelling immediately on track/queue changes.
+  useEffect(() => {
+    if (!currentTrack || !isPlaying || queueItems.length === 0) return;
+    const { count, preloadImages, staggerMs } = getPreloadBudget();
+    const targets = queueItems.slice(0, count).map((item) => item.track);
+    if (targets.length === 0) return;
+
+    const controller = new AbortController();
+    const timers: number[] = [];
+
+    targets.forEach((track, idx) => {
+      const delay = 450 + idx * staggerMs;
+      const timerId = window.setTimeout(() => {
+        if (controller.signal.aborted) return;
+        prefetchPairForTrack(track, { signal: controller.signal, preloadImage: preloadImages });
+      }, delay);
+      timers.push(timerId);
+    });
+
+    return () => {
+      controller.abort();
+      timers.forEach((id) => window.clearTimeout(id));
+    };
+  }, [currentTrack?.id, isPlaying, queueItems, prefetchPairForTrack]);
 
   // Helper to build looping album queue items from activeAlbumRef
   const buildAlbumQueueItems = useCallback(
@@ -524,12 +746,14 @@ export default function App() {
         const queryCached = pairByQueryCacheRef.current.get(qKey);
         let pair: PairedYouTubeResult | null = queryCached ?? null;
         if (!pair) {
-          const res = await fetch(
-            `/api/youtube/pair?artist=${encodeURIComponent(track.artist)}&title=${encodeURIComponent(track.title)}`,
+          const durParam =
+            track.durationSeconds > 20 ? `&duration=${Math.round(track.durationSeconds)}` : '';
+          pair = await cachedFetchJson<PairedYouTubeResult>(
+            `/api/youtube/pair?artist=${encodeURIComponent(track.artist)}&title=${encodeURIComponent(track.title)}${durParam}`,
+            { ttlMs: 20 * 60_000, timeoutMs: 10_000, retries: 1 },
           );
-          if (!res.ok) return null;
-          pair = (await res.json()) as PairedYouTubeResult;
-          if (pair?.audio?.youtubeId || pair?.video?.youtubeId) {
+          if (!pair) return null;
+          if (pair.audio?.youtubeId || pair.video?.youtubeId) {
             pairByQueryCacheRef.current.set(qKey, pair);
           }
         }
@@ -542,9 +766,9 @@ export default function App() {
           });
         }
 
+        const explicitSwap = wantVideoSwapRef.current.has(track.id);
         const wantsVideo =
-          wantVideoSwapRef.current.has(track.id) ||
-          (stageOpenRef.current && backdropModeRef.current === 'video');
+          explicitSwap || (stageOpenRef.current && backdropModeRef.current === 'video');
         if (
           wantsVideo &&
           pair.video?.youtubeId &&
@@ -553,7 +777,10 @@ export default function App() {
         ) {
           wantVideoSwapRef.current.delete(track.id);
           const ts = getExactCurrentTime();
-          loadTrack(pair.video.youtubeId, isPlayingRef.current || stageOpenRef.current, ts);
+          // Never surprise-swap mid-song after 12s unless the user explicitly requested video mode
+          if (explicitSwap || ts <= 12) {
+            loadTrack(pair.video.youtubeId, isPlayingRef.current || stageOpenRef.current, ts);
+          }
         } else if (wantsVideo) {
           wantVideoSwapRef.current.delete(track.id);
         }
@@ -867,6 +1094,8 @@ export default function App() {
       forcedShuffle?: boolean,
     ) => {
       playRequestSeqRef.current += 1;
+      // Allocate a fresh listening history session key for each intentional track play
+      playbackSessionKeyRef.current = `${track.id}_${Date.now()}_${playRequestSeqRef.current}`;
       if (currentTrackRef.current && currentTrackRef.current.id !== track.id) {
         setPastTracks((prev) => [currentTrackRef.current!, ...prev.slice(0, 30)]);
       }
@@ -1051,8 +1280,10 @@ export default function App() {
       setEphemeralTrack(target);
       setCurrentTrackId(target.id);
       try {
+        const durParam =
+          target.durationSeconds > 20 ? `&duration=${Math.round(target.durationSeconds)}` : '';
         const res = await fetch(
-          `/api/youtube/pair?artist=${encodeURIComponent(target.artist)}&title=${encodeURIComponent(target.title)}`,
+          `/api/youtube/pair?artist=${encodeURIComponent(target.artist)}&title=${encodeURIComponent(target.title)}${durParam}`,
         );
         if (playRequestSeqRef.current !== reqSeq) return; // stale skip cancelled!
         const pair = res.ok ? ((await res.json()) as PairedYouTubeResult) : null;
@@ -1114,8 +1345,10 @@ export default function App() {
         const qKey = normalizeTrackKey(entry.artist, entry.title);
         let pair: PairedYouTubeResult | null = pairByQueryCacheRef.current.get(qKey) ?? null;
         if (!pair) {
+          const durParam =
+            entry.durationSeconds > 20 ? `&duration=${Math.round(entry.durationSeconds)}` : '';
           const res = await fetch(
-            `/api/youtube/pair?artist=${encodeURIComponent(entry.artist)}&title=${encodeURIComponent(entry.title)}`,
+            `/api/youtube/pair?artist=${encodeURIComponent(entry.artist)}&title=${encodeURIComponent(entry.title)}${durParam}`,
           );
           if (playRequestSeqRef.current !== reqSeq) return;
           pair = res.ok ? ((await res.json()) as PairedYouTubeResult) : null;
@@ -1275,8 +1508,10 @@ export default function App() {
         setEphemeralTrack(nextTrack);
         setCurrentTrackId(nextTrack.id);
         try {
+          const durParam =
+            nextTrack.durationSeconds > 20 ? `&duration=${Math.round(nextTrack.durationSeconds)}` : '';
           const res = await fetch(
-            `/api/youtube/pair?artist=${encodeURIComponent(nextTrack.artist)}&title=${encodeURIComponent(nextTrack.title)}`,
+            `/api/youtube/pair?artist=${encodeURIComponent(nextTrack.artist)}&title=${encodeURIComponent(nextTrack.title)}${durParam}`,
           );
           if (playRequestSeqRef.current !== reqSeq) return;
           const pair = res.ok ? ((await res.json()) as PairedYouTubeResult) : null;
@@ -1473,6 +1708,120 @@ export default function App() {
     seekTo,
     trackMap,
   ]);
+
+  // Refs keep car/Bluetooth Media Session handlers pointed at latest playback state
+  const playPrevRef = useRef<() => void>(() => {});
+  playPrevRef.current = handlePlayPrev;
+  const playRef = useRef<() => void>(() => {});
+  playRef.current = play;
+  const pauseRef = useRef<() => void>(() => {});
+  pauseRef.current = pause;
+  const seekToRef = useRef<(s: number) => void>(() => {});
+  seekToRef.current = seekTo;
+  currentTimeRef.current = currentTime;
+  const durationRef = useRef(duration);
+  durationRef.current = duration;
+
+  // Wire Web Media Session API so car steering-wheel buttons, Bluetooth stereos,
+  // headsets, and lock screens can Play/Pause, Skip, Go Back, or Replay songs.
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
+    const ms = navigator.mediaSession;
+    const setHandler = (
+      action: MediaSessionAction,
+      handler: MediaSessionActionHandler | null,
+    ) => {
+      try {
+        ms.setActionHandler(action, handler);
+      } catch {
+        // Unsupported action in this browser
+      }
+    };
+
+    setHandler('play', () => playRef.current());
+    setHandler('pause', () => pauseRef.current());
+    setHandler('nexttrack', () => playNextRef.current(true));
+    setHandler('previoustrack', () => playPrevRef.current());
+    setHandler('seekto', (details) => {
+      if (typeof details.seekTime === 'number' && Number.isFinite(details.seekTime)) {
+        seekToRef.current(details.seekTime);
+      }
+    });
+    setHandler('seekbackward', (details) => {
+      const offset = typeof details.seekOffset === 'number' ? details.seekOffset : 10;
+      seekToRef.current(Math.max(0, currentTimeRef.current - offset));
+    });
+    setHandler('seekforward', (details) => {
+      const offset = typeof details.seekOffset === 'number' ? details.seekOffset : 10;
+      const maxDur = durationRef.current > 0 ? durationRef.current : Infinity;
+      seekToRef.current(Math.min(maxDur, currentTimeRef.current + offset));
+    });
+    setHandler('stop', () => {
+      pauseRef.current();
+      seekToRef.current(0);
+    });
+
+    return () => {
+      setHandler('play', null);
+      setHandler('pause', null);
+      setHandler('nexttrack', null);
+      setHandler('previoustrack', null);
+      setHandler('seekto', null);
+      setHandler('seekbackward', null);
+      setHandler('seekforward', null);
+      setHandler('stop', null);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
+    const ms = navigator.mediaSession;
+    if (!currentTrack) {
+      ms.metadata = null;
+      ms.playbackState = 'none';
+      return;
+    }
+    try {
+      const artUrl = currentTrack.artworkUrl || currentTrack.thumbnailUrl;
+      const artwork = artUrl
+        ? [
+            { src: artUrl, sizes: '256x256' },
+            { src: artUrl, sizes: '512x512' },
+          ]
+        : [];
+      ms.metadata = new MediaMetadata({
+        title: currentTrack.title,
+        artist: currentTrack.artist,
+        album: currentTrack.album || 'SWINESONG',
+        artwork,
+      });
+    } catch {
+      // Ignore MediaMetadata errors on older browsers
+    }
+    ms.playbackState = isPlaying ? 'playing' : 'paused';
+  }, [currentTrack, isPlaying]);
+
+  useEffect(() => {
+    if (
+      typeof navigator === 'undefined' ||
+      !('mediaSession' in navigator) ||
+      typeof navigator.mediaSession.setPositionState !== 'function'
+    ) {
+      return;
+    }
+    if (!currentTrack || currentTrack.isLive) return;
+    const total = duration > 0 ? duration : currentTrack.durationSeconds;
+    if (!Number.isFinite(total) || total <= 0) return;
+    try {
+      navigator.mediaSession.setPositionState({
+        duration: total,
+        playbackRate: Number.isFinite(data.playbackRate) && data.playbackRate > 0 ? data.playbackRate : 1,
+        position: Math.max(0, Math.min(total, currentTime)),
+      });
+    } catch {
+      // Ignore invalid position state errors
+    }
+  }, [currentTrack, currentTime, duration, data.playbackRate]);
 
   const handleSetBackdropMode = useCallback(
     (nextMode: BackdropMode) => {
@@ -1730,12 +2079,19 @@ export default function App() {
         return;
       }
 
+      const reqSeq = ++playRequestSeqRef.current;
       setResolvingExternalKey(key);
       try {
+        const durParam =
+          meta.durationSeconds && meta.durationSeconds > 20
+            ? `&duration=${Math.round(meta.durationSeconds)}`
+            : '';
         const res = await fetch(
-          `/api/youtube/pair?artist=${encodeURIComponent(meta.artist)}&title=${encodeURIComponent(meta.title)}`,
+          `/api/youtube/pair?artist=${encodeURIComponent(meta.artist)}&title=${encodeURIComponent(meta.title)}${durParam}`,
         );
+        if (playRequestSeqRef.current !== reqSeq) return;
         const pair = res.ok ? ((await res.json()) as PairedYouTubeResult) : null;
+        if (playRequestSeqRef.current !== reqSeq) return;
         const audioId = pair?.audio?.youtubeId || meta.youtubeId;
         const videoId = pair?.video?.youtubeId || null;
         const primaryId =
@@ -2167,8 +2523,45 @@ export default function App() {
     e.preventDefault();
     const q = topSearch.trim();
     if (!q) return;
+    setSearchFocused(false);
     navigate({ type: 'search', query: q });
   };
+
+  const historyEntryToTrack = useCallback((entry: ListeningHistoryEntry): Track => ({
+    id: entry.trackId || `ext_${entry.youtubeId}`,
+    youtubeId: entry.audioYoutubeId || entry.youtubeId,
+    audioYoutubeId: entry.audioYoutubeId || entry.youtubeId,
+    musicVideoYoutubeId: entry.musicVideoYoutubeId,
+    title: entry.title,
+    artist: entry.artist,
+    album: entry.album,
+    genre: entry.genre,
+    channelName: entry.artist,
+    durationSeconds: entry.durationSeconds,
+    thumbnailUrl: entry.thumbnailUrl,
+    artworkUrl: entry.artworkUrl || entry.thumbnailUrl,
+    mediaType: entry.musicVideoYoutubeId ? 'video' : 'audio',
+    source: 'history',
+    addedAt: entry.playedAt,
+  }), []);
+
+  const handlePlayHistoryEntry = useCallback(
+    (entry: ListeningHistoryEntry, listContext: ListeningHistoryEntry[]) => {
+      const target = historyEntryToTrack(entry);
+      const tracks = listContext.map(historyEntryToTrack);
+      startTrack(target, tracks, '__history__', false);
+    },
+    [historyEntryToTrack, startTrack],
+  );
+
+  const handlePlayHistoryAll = useCallback(
+    (listContext: ListeningHistoryEntry[]) => {
+      if (listContext.length === 0) return;
+      const tracks = listContext.map(historyEntryToTrack);
+      startTrack(tracks[0], tracks, '__history__', false);
+    },
+    [historyEntryToTrack, startTrack],
+  );
 
   const handleOpenAlbum = useCallback(
     (album: SearchAlbumResult) => {
@@ -2192,12 +2585,17 @@ export default function App() {
   // Explicit individual song click from Search or Artist page -> opens Stage
   const handlePlaySearchSong = useCallback(
     async (song: ArtistSongItem) => {
+      const reqSeq = ++playRequestSeqRef.current;
       setResolvingExternalKey(song.id);
       try {
+        const durParam =
+          song.durationSeconds > 20 ? `&duration=${Math.round(song.durationSeconds)}` : '';
         const res = await fetch(
-          `/api/youtube/pair?artist=${encodeURIComponent(song.artist)}&title=${encodeURIComponent(song.title)}`,
+          `/api/youtube/pair?artist=${encodeURIComponent(song.artist)}&title=${encodeURIComponent(song.title)}${durParam}`,
         );
+        if (playRequestSeqRef.current !== reqSeq) return;
         const pair = res.ok ? ((await res.json()) as PairedYouTubeResult) : null;
+        if (playRequestSeqRef.current !== reqSeq) return;
         const audioId = pair?.audio?.youtubeId;
         const videoId = pair?.video?.youtubeId;
         const primaryId =
@@ -2245,8 +2643,10 @@ export default function App() {
       const reqSeq = ++playRequestSeqRef.current;
       setResolvingExternalKey(item.id);
       try {
+        const durParam =
+          item.durationSeconds > 20 ? `&duration=${Math.round(item.durationSeconds)}` : '';
         const res = await fetch(
-          `/api/youtube/pair?artist=${encodeURIComponent(item.artist)}&title=${encodeURIComponent(item.title)}`,
+          `/api/youtube/pair?artist=${encodeURIComponent(item.artist)}&title=${encodeURIComponent(item.title)}${durParam}`,
         );
         if (playRequestSeqRef.current !== reqSeq) return;
         const pair = res.ok ? ((await res.json()) as PairedYouTubeResult) : null;
@@ -2402,7 +2802,7 @@ export default function App() {
 
       handleImportBatch(resolvedTracks, {
         createPlaylistName: title,
-        description: 'Generated with CANTO Playlist Finder',
+        description: 'Generated with SWINESONG Playlist Finder',
       });
     },
     [handleImportBatch, pushToast],
@@ -2536,7 +2936,7 @@ export default function App() {
   );
 
   return (
-    <div className="relative isolate flex h-screen w-screen flex-col overflow-hidden bg-[#050507] text-white">
+    <div className="relative isolate flex h-[100dvh] w-screen flex-col overflow-hidden bg-[#1A110E] text-white md:h-screen">
       {/* LAYER 0: Persistent full-viewport chromeless YouTube iframe.
           Always stays mounted & full-viewport so playback never throttles or duplicates,
           but visually hidden outside Stage mode so video never bleeds behind browse views. */}
@@ -2550,13 +2950,13 @@ export default function App() {
 
       {/* Opaque base shield outside Stage so hidden YouTube layer never bleeds through */}
       {!stageOpen && (
-        <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-[15] bg-[#050507]" />
+        <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-[15] bg-[#1A110E]" />
       )}
 
       {/* LAYER 1: Pure solid obsidian black canvas */}
       <div
         aria-hidden="true"
-        className={`soundline-canvas-bg pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#050507] transition-opacity duration-500 ${
+        className={`soundline-canvas-bg pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#1A110E] transition-opacity duration-500 ${
           showStageVideo ? 'opacity-0' : 'opacity-100'
         }`}
       />
@@ -2565,29 +2965,29 @@ export default function App() {
       {stageOpen && (
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed inset-0 -z-[5] bg-gradient-to-t from-[#050507]/75 via-transparent to-[#050507]/45"
+          className="pointer-events-none fixed inset-0 -z-[5] bg-gradient-to-t from-[#1A110E]/75 via-transparent to-[#1A110E]/45"
         />
       )}
 
       {/* LAYER 3: Desktop Top Bar with clickable upper-left brand icon -> Home + Search directly above content */}
       <header
-        className={`relative z-30 flex h-14 shrink-0 items-center justify-between gap-3 border-b px-3 sm:px-4 transition-colors ${
+        className={`relative z-30 flex h-13 shrink-0 items-center justify-between gap-2 border-b px-2.5 transition-colors md:h-14 md:gap-3 md:px-4 ${
           stageOpen
-            ? 'border-white/[0.08] bg-[#090B11]/74 backdrop-blur-xl'
+            ? 'border-white/[0.08] bg-[#221612]/74 backdrop-blur-xl'
             : 'glass-header'
         }`}
       >
         {/* Left: Sidebar toggle + clickable CANTO logo + history arrows */}
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 md:gap-2">
           <button
             type="button"
             onClick={() => setLeftSidebarOpen((v) => !v)}
             aria-label={leftSidebarOpen ? 'Minimize left sidebar' : 'Expand left sidebar'}
             title={leftSidebarOpen ? 'Minimize sidebar' : 'Expand sidebar'}
-            className={`flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${
+            className={`hidden h-8 w-8 items-center justify-center rounded-lg transition-colors md:flex ${
               leftSidebarOpen
                 ? 'soundline-transport-btn-active'
-                : 'text-[#B8B098] hover:bg-[#F0C946]/10 hover:text-[#F4F6FB]'
+                : 'text-[#C8AEB2] hover:bg-[#F28FB0]/12 hover:text-[#FBF0F2]'
             }`}
           >
             <PanelLeft size={16} />
@@ -2596,8 +2996,8 @@ export default function App() {
           <button
             type="button"
             onClick={() => navigate({ type: 'home' })}
-            aria-label="CANTO Home"
-            title="CANTO Home"
+            aria-label="SWINESONG Home"
+            title="SWINESONG Home"
             className="flex shrink-0 items-center rounded-lg px-1 py-0.5 text-left transition-opacity hover:opacity-90"
           >
             <CantoLogo iconBoxSize={30} />
@@ -2631,34 +3031,120 @@ export default function App() {
           </div>
         </div>
 
-        {/* Center: Primary Search bar directly above main content */}
-        <form onSubmit={handleTopSearchSubmit} className="relative flex-1 max-w-xl mx-2">
+        {/* Center: Primary Search bar directly above main content + live autocomplete dropdown */}
+        <form ref={searchBoxRef} onSubmit={handleTopSearchSubmit} className="relative mx-1 flex-1 max-w-xl md:mx-2">
           <Search
             size={15}
-            className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[#7A849A]"
+            className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[#AB8E93]"
             aria-hidden="true"
           />
           <input
             type="text"
             value={topSearch}
-            onChange={(e) => setTopSearch(e.target.value)}
+            onFocus={() => setSearchFocused(true)}
+            onChange={(e) => {
+              setTopSearch(e.target.value);
+              setSearchFocused(true);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') setSearchFocused(false);
+            }}
             placeholder="Search songs, albums, or artists..."
             aria-label="Search music"
-            className="h-9 w-full rounded-md border border-white/[0.12] bg-black/60 pr-9 pl-10 text-xs text-white placeholder-zinc-500 transition-colors focus:border-[#FFD400] focus:bg-black/80 focus:outline-none sm:text-[13px]"
+            className="h-9 w-full rounded-md border border-white/[0.12] bg-black/60 pr-9 pl-10 text-xs text-white placeholder-zinc-500 transition-colors focus:border-[#F28FB0] focus:bg-black/80 focus:outline-none sm:text-[13px]"
           />
           {topSearch && (
             <button
               type="button"
-              onClick={() => setTopSearch('')}
+              onClick={() => {
+                setTopSearch('');
+                setSearchSuggestions({ songs: [], artists: [], albums: [], loading: false });
+              }}
               aria-label="Clear search query"
-              className="absolute top-1/2 right-2.5 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-[#8B95AC] hover:bg-white/[0.08] hover:text-[#F4F6FB]"
+              className="absolute top-1/2 right-2.5 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-[#C2A6AB] hover:bg-white/[0.08] hover:text-[#F4F6FB]"
             >
               <X size={13} />
             </button>
           )}
+
+          {searchFocused &&
+            topSearch.trim().length >= 2 &&
+            (searchSuggestions.loading ||
+              searchSuggestions.songs.length > 0 ||
+              searchSuggestions.artists.length > 0 ||
+              searchSuggestions.albums.length > 0) && (
+              <div className="glass-drawer absolute top-11 right-0 left-0 z-50 max-h-[68vh] overflow-y-auto rounded-xl border border-white/[0.14] p-2 shadow-2xl">
+                {searchSuggestions.songs.map((song) => (
+                  <button
+                    key={`sug-song-${song.id}`}
+                    type="button"
+                    onClick={() => {
+                      setSearchFocused(false);
+                      void handlePlaySearchSong(song);
+                    }}
+                    className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-white/[0.08]"
+                  >
+                    <Music size={14} className="shrink-0 text-[#F28FB0]" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-xs font-semibold text-white">{song.title}</p>
+                      <p className="truncate text-[11px] text-zinc-400">
+                        Song · {song.artist}
+                      </p>
+                    </div>
+                  </button>
+                ))}
+                {searchSuggestions.artists.map((artist) => (
+                  <button
+                    key={`sug-art-${artist.id}`}
+                    type="button"
+                    onClick={() => {
+                      setSearchFocused(false);
+                      handleOpenArtist(artist);
+                    }}
+                    className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-white/[0.08]"
+                  >
+                    <Users size={14} className="shrink-0 text-[#FFA6C4]" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-xs font-semibold text-white">{artist.name}</p>
+                      <p className="truncate text-[11px] text-zinc-400">Artist</p>
+                    </div>
+                  </button>
+                ))}
+                {searchSuggestions.albums.map((alb) => (
+                  <button
+                    key={`sug-alb-${alb.collectionId}`}
+                    type="button"
+                    onClick={() => {
+                      setSearchFocused(false);
+                      handleOpenAlbum(alb);
+                    }}
+                    className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-white/[0.08]"
+                  >
+                    <Disc3 size={14} className="shrink-0 text-zinc-300" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-xs font-semibold text-white">{alb.title}</p>
+                      <p className="truncate text-[11px] text-zinc-400">
+                        Album · {alb.artist}
+                      </p>
+                    </div>
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchFocused(false);
+                    navigate({ type: 'search', query: topSearch.trim() });
+                  }}
+                  className="mt-1 flex w-full items-center justify-between rounded-lg border-t border-white/[0.08] px-2.5 py-2 text-xs font-medium text-[#F28FB0] hover:bg-white/[0.06]"
+                >
+                  <span>See all results for “{topSearch.trim()}”</span>
+                  <ChevronRight size={14} />
+                </button>
+              </div>
+            )}
         </form>
 
-        {/* Right: Stage toggle + Import + Right sidebar toggle */}
+        {/* Right: Stage toggle + Settings + Right sidebar toggle + Pig Pirate Flag */}
         <div className="flex shrink-0 items-center gap-1.5">
           <button
             type="button"
@@ -2668,7 +3154,7 @@ export default function App() {
             className={`hidden h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-all sm:inline-flex whitespace-nowrap ${
               stageOpen
                 ? 'soundline-play-btn'
-                : 'soundline-transport-btn text-[#DCE2EE] hover:text-[#FFE074]'
+                : 'soundline-transport-btn text-[#F2DFE2] hover:text-[#FFA6C4]'
             }`}
           >
             <Maximize2 size={13} />
@@ -2677,12 +3163,12 @@ export default function App() {
 
           <button
             type="button"
-            onClick={() => navigate({ type: 'import' })}
-            aria-label="Import from YouTube"
-            title="Import"
-            className="hidden h-8 w-8 items-center justify-center rounded-lg text-[#B8B098] transition-colors hover:bg-[#F0C946]/10 hover:text-[#F4F6FB] md:flex"
+            onClick={() => setSettingsOpen(true)}
+            aria-label="Open Settings"
+            title="Settings"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-[#C8AEB2] transition-colors hover:bg-[#F28FB0]/12 hover:text-[#FBF0F2]"
           >
-            <Upload size={15} />
+            <Settings size={16} />
           </button>
 
           <button
@@ -2690,14 +3176,25 @@ export default function App() {
             onClick={() => setRightSidebarOpen((v) => !v)}
             aria-label={rightSidebarOpen ? 'Hide right sidebar' : 'Show right sidebar'}
             title={rightSidebarOpen ? 'Hide panel' : 'Show Queue & Lyrics'}
-            className={`flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${
+            className={`hidden h-8 w-8 items-center justify-center rounded-lg transition-colors md:flex ${
               rightSidebarOpen
                 ? 'soundline-transport-btn-active'
-                : 'text-[#B8B098] hover:bg-[#F0C946]/10 hover:text-[#F4F6FB]'
+                : 'text-[#C8AEB2] hover:bg-[#F28FB0]/12 hover:text-[#FBF0F2]'
             }`}
           >
             <PanelRight size={16} />
           </button>
+
+          <a
+            href="https://en.wikipedia.org/wiki/Piracy"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Piracy on Wikipedia"
+            title="Pig Pirate Flag — Piracy (Wikipedia)"
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#F28FB0]/20 bg-[#2A1A16]/75 transition-all hover:scale-105 hover:border-[#F28FB0]/55 hover:bg-[#3A221C]"
+          >
+            <PigPirateFlag size={22} />
+          </a>
         </div>
       </header>
 
@@ -2714,6 +3211,7 @@ export default function App() {
 
         <main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           {stageOpen ? (
+            <Suspense fallback={<div className="h-full w-full bg-[#1A110E]/60" />}>
             <StageView
               track={currentTrack}
               isPlaying={isPlaying}
@@ -2751,16 +3249,27 @@ export default function App() {
               spectrumOpen={spectrumOpen}
               onToggleSpectrum={toggleSpectrum}
             />
+            </Suspense>
           ) : (
-            <div className="soundline-scroll flex-1 overflow-y-auto px-5 pt-5 sm:px-8">
+            <div className="soundline-scroll flex-1 overflow-y-auto px-3.5 pt-3.5 pb-4 md:px-8 md:pt-5 md:pb-0">
               <div className="mx-auto max-w-[1320px]">
+                <Suspense
+                  fallback={
+                    <div className="flex min-h-[260px] items-center justify-center">
+                      <div className="h-6 w-6 animate-spin rounded-full border-2 border-[#F28FB0]/30 border-t-[#F28FB0]" />
+                    </div>
+                  }
+                >
                 {route.type === 'home' && (
                   <HomeAlbumsView
                     profile={data.recommendationProfile}
                     libraryTracks={data.tracks}
+                    historyEntries={historyEntries}
                     onOpenAlbum={handleOpenAlbum}
                     onOpenGenre={(genreId) => navigate({ type: 'genre', genreId })}
                     onBrowseAllGenres={() => navigate({ type: 'genres' })}
+                    onOpenHistory={() => navigate({ type: 'history' })}
+                    onPlayHistoryEntry={handlePlayHistoryEntry}
                     onResetRecommendations={() => {
                       resetRecommendations();
                       pushToast(
@@ -3001,12 +3510,34 @@ export default function App() {
                   />
                 )}
 
+                {route.type === 'history' && (
+                  <HistoryView
+                    entries={historyEntries}
+                    currentTrackYoutubeId={activeVideoId || currentTrack?.youtubeId}
+                    isPlaying={isPlaying}
+                    onPlayEntry={handlePlayHistoryEntry}
+                    onPlayAll={handlePlayHistoryAll}
+                    onOpenArtist={(artistName) => navigate({ type: 'artist', name: artistName })}
+                    onSearchAlbum={(albumTitle, artistName) => {
+                      const q = `${albumTitle} ${artistName}`.trim();
+                      setTopSearch(q);
+                      navigate({ type: 'search', query: q });
+                    }}
+                    onRemoveEntry={removeHistoryEntry}
+                    onClearHistory={() => {
+                      clearHistory();
+                      pushToast('Listening history cleared', 'success');
+                    }}
+                  />
+                )}
+
                 {route.type === 'library' && (
                   <LibraryHubView
                     playlists={data.playlists}
                     tracks={data.tracks}
                     likedCount={data.likedTrackIds.length}
                     savedAlbumsCount={savedAlbums.length}
+                    historyCount={historyEntries.length}
                     trackMap={trackMap}
                     likedSet={likedSet}
                     currentTrackId={currentTrackId}
@@ -3037,7 +3568,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => navigate({ type: 'library' })}
-                        className="mt-4 rounded-lg bg-[#F0C946] px-4 py-2 text-sm font-semibold text-[#080A0F]"
+                        className="mt-4 rounded-lg bg-[#EE8AAE] px-4 py-2 text-sm font-semibold text-[#231316]"
                       >
                         Back to Library
                       </button>
@@ -3103,10 +3634,43 @@ export default function App() {
                       onGoImport={() => navigate({ type: 'import' })}
                     />
                   ))}
+                </Suspense>
               </div>
             </div>
           )}
         </main>
+
+        {/* Fullscreen Artwork + Lyrics + Format Selector — shares the exact same bottom PlayerBar as Stage */}
+        {fullscreenOpen && (
+          <Suspense fallback={null}>
+            <FullscreenView
+              open={fullscreenOpen}
+              onClose={() => setFullscreenOpen(false)}
+              currentTrack={currentTrack}
+              artworkUrl={currentTrack?.artworkUrl || currentTrack?.thumbnailUrl}
+              isPlaying={isPlaying}
+              currentTime={currentTime}
+              duration={duration}
+              volume={data.volume}
+              isMuted={data.isMuted}
+              isLiked={Boolean(currentTrack && likedSet.has(currentTrack.id))}
+              formatMode={fullscreenFormat}
+              onFormatModeChange={handleFullscreenFormatChange}
+              onLaunchStage={handleLaunchStage}
+              onTogglePlay={handleTogglePlay}
+              onNext={() => handlePlayNext(true)}
+              onPrev={handlePlayPrev}
+              onSeek={seekTo}
+              onVolumeChange={setVolume}
+              onToggleMute={toggleMute}
+              onToggleLike={() => currentTrack && handleToggleLikeWithToast(currentTrack.id)}
+              syncedLines={fullscreenLyrics.lines}
+              plainLyrics={fullscreenLyrics.plainLyrics}
+              lyricsLoading={fullscreenLyrics.loading}
+              hasVideoMatch={hasMatchedVideo}
+            />
+          </Suspense>
+        )}
 
         <RightSidebar
           open={rightSidebarOpen}
@@ -3146,35 +3710,7 @@ export default function App() {
         />
       </div>
 
-      {/* Fullscreen Artwork + Lyrics + Format Selector Mode */}
-      <FullscreenView
-        open={fullscreenOpen}
-        onClose={() => setFullscreenOpen(false)}
-        currentTrack={currentTrack}
-        artworkUrl={currentTrack?.artworkUrl || currentTrack?.thumbnailUrl}
-        isPlaying={isPlaying}
-        currentTime={currentTime}
-        duration={duration}
-        volume={data.volume}
-        isMuted={data.isMuted}
-        isLiked={Boolean(currentTrack && likedSet.has(currentTrack.id))}
-        formatMode={fullscreenFormat}
-        onFormatModeChange={handleFullscreenFormatChange}
-        onLaunchStage={handleLaunchStage}
-        onTogglePlay={handleTogglePlay}
-        onNext={() => handlePlayNext(true)}
-        onPrev={handlePlayPrev}
-        onSeek={seekTo}
-        onVolumeChange={setVolume}
-        onToggleMute={toggleMute}
-        onToggleLike={() => currentTrack && handleToggleLikeWithToast(currentTrack.id)}
-        syncedLines={fullscreenLyrics.lines}
-        plainLyrics={fullscreenLyrics.plainLyrics}
-        lyricsLoading={fullscreenLyrics.loading}
-        hasVideoMatch={hasMatchedVideo}
-      />
-
-      {/* Audio & Video Formats Popover (Stage mode only) */}
+      {/* Audio & Video Formats Popover (Stage & Fullscreen modes) */}
       <FormatsPopover
         open={formatsPopoverOpen}
         onClose={() => setFormatsPopoverOpen(false)}
@@ -3204,8 +3740,8 @@ export default function App() {
         playbackRate={data.playbackRate}
         shuffle={data.shuffle}
         repeat={data.repeat}
-        isStageView={stageOpen}
-        spectrumEnabled={stageOpen && spectrumOpen}
+        isStageView={stageOpen || fullscreenOpen}
+        spectrumEnabled={spectrumOpen}
         lyricsOpen={rightSidebarOpen && rightSidebarTab === 'lyrics'}
         queueOpen={rightSidebarOpen && rightSidebarTab === 'queue'}
         formatsOpen={formatsPopoverOpen}
@@ -3223,6 +3759,7 @@ export default function App() {
         onToggleLyrics={() => openRightTab('lyrics')}
         onToggleQueue={() => openRightTab('queue')}
         onOpenVersions={() => setFormatsPopoverOpen((v) => !v)}
+        onOpenAddToPlaylist={() => currentTrack && setPlaylistPickerTrack(currentTrack)}
         onOpenFullscreen={() => {
           setStageOpenAndRemember(false);
           setFullscreenOpen(true);
@@ -3235,6 +3772,69 @@ export default function App() {
           }
         }}
       />
+
+      {/* Mobile-only thumb navigation bar (hidden on desktop md: and during Stage / Fullscreen) */}
+      {!stageOpen && !fullscreenOpen && (
+        <nav
+          aria-label="Mobile quick navigation"
+          className="relative z-30 flex shrink-0 items-center justify-around border-t border-[#F28FB0]/14 bg-[#1E1310]/95 px-1 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] backdrop-blur-lg md:hidden"
+        >
+          <button
+            type="button"
+            onClick={() => navigate({ type: 'home' })}
+            className={`flex flex-1 flex-col items-center gap-0.5 rounded-lg py-1 text-[10px] font-semibold transition-colors ${
+              route.type === 'home' ? 'text-[#F596B7]' : 'text-[#B09499]'
+            }`}
+          >
+            <Home size={18} />
+            <span>Home</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate({ type: 'library' })}
+            className={`flex flex-1 flex-col items-center gap-0.5 rounded-lg py-1 text-[10px] font-semibold transition-colors ${
+              route.type === 'library' ||
+              route.type === 'liked' ||
+              route.type === 'saved-albums' ||
+              route.type === 'album' ||
+              route.type === 'playlist'
+                ? 'text-[#F596B7]'
+                : 'text-[#B09499]'
+            }`}
+          >
+            <Library size={18} />
+            <span>Library</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate({ type: 'history' })}
+            className={`flex flex-1 flex-col items-center gap-0.5 rounded-lg py-1 text-[10px] font-semibold transition-colors ${
+              route.type === 'history' ? 'text-[#F596B7]' : 'text-[#B09499]'
+            }`}
+          >
+            <Clock size={18} />
+            <span>History</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleLaunchStage}
+            className="flex flex-1 flex-col items-center gap-0.5 rounded-lg py-1 text-[10px] font-semibold text-[#B09499] transition-colors active:text-[#F596B7]"
+          >
+            <Maximize2 size={17} />
+            <span>Stage</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setLeftSidebarOpen(true)}
+            className={`flex flex-1 flex-col items-center gap-0.5 rounded-lg py-1 text-[10px] font-semibold transition-colors ${
+              leftSidebarOpen ? 'text-[#F596B7]' : 'text-[#B09499]'
+            }`}
+          >
+            <Menu size={18} />
+            <span>More</span>
+          </button>
+        </nav>
+      )}
 
       {/* Library Modals */}
       <PlaylistEditorModal
@@ -3280,16 +3880,31 @@ export default function App() {
         onResetDefaults={resetToDefaults}
       />
 
+      {settingsOpen && (
+      <Suspense fallback={null}>
+      <SettingsModal
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        autoSpectrumEnabled={spectrumOpen}
+        onToggleAutoSpectrum={toggleSpectrum}
+        disableCaptionsByDefault={disableCaptionsByDefault}
+        onToggleDisableCaptions={toggleDisableCaptions}
+        historyCount={historyEntries.length}
+        onOpenHistory={() => navigate({ type: 'history' })}
+      />
+      </Suspense>
+      )}
+
       {/* Non-blocking error shortcut when browsing */}
       {playerError && !stageOpen && currentTrack && (
-        <div className="fixed right-5 bottom-24 z-40 max-w-sm rounded-xl border border-[#F0C946]/32 bg-[#131826]/96 px-4 py-3 text-xs text-[#EDF0F7] shadow-2xl backdrop-blur-md">
+        <div className="fixed right-5 bottom-24 z-40 max-w-sm rounded-xl border border-[#EE8AAE]/32 bg-[#2F1F1A]/96 px-4 py-3 text-xs text-[#FBF0F2] shadow-2xl backdrop-blur-md">
           <p className="leading-relaxed">{playerError}</p>
           <div className="mt-2 flex items-center gap-3">
             {(currentPair?.alternates.length ?? 0) > 1 && (
               <button
                 type="button"
                 onClick={handleTryAlternate}
-                className="font-semibold text-[#F8DE7B] hover:underline"
+                className="font-semibold text-[#FBC2D5] hover:underline"
               >
                 Try another version
               </button>
@@ -3315,10 +3930,10 @@ export default function App() {
             key={toast.id}
             className={`rounded-xl border px-4 py-2 text-xs font-medium shadow-2xl backdrop-blur-md ${
               toast.tone === 'success'
-                ? 'border-[#F0C946]/40 bg-[#141928]/96 text-[#FFE589]'
+                ? 'border-[#EE8AAE]/40 bg-[#141928]/96 text-[#FFE589]'
                 : toast.tone === 'error'
                   ? 'border-red-500/35 bg-red-950/90 text-red-100'
-                  : 'border-[#F0C946]/18 bg-[#121624]/96 text-[#EDF0F7]'
+                  : 'border-[#EE8AAE]/18 bg-[#121624]/96 text-[#FBF0F2]'
             }`}
           >
             {toast.text}

@@ -193,9 +193,9 @@ export const StudioSpectrumVisualizer: React.FC<StudioSpectrumVisualizerProps> =
         const y = h - barH;
 
         const grad = ctx.createLinearGradient(0, h, 0, y);
-        grad.addColorStop(0, 'rgba(205, 160, 78, 0.28)');
-        grad.addColorStop(0.55, 'rgba(232, 194, 118, 0.82)');
-        grad.addColorStop(1, 'rgba(255, 240, 200, 0.98)');
+        grad.addColorStop(0, 'rgba(184, 107, 133, 0.28)');
+        grad.addColorStop(0.55, 'rgba(242, 143, 176, 0.82)');
+        grad.addColorStop(1, 'rgba(255, 224, 235, 0.98)');
 
         ctx.fillStyle = bins ? grad : 'rgba(255, 255, 255, 0.14)';
         ctx.beginPath();
@@ -205,7 +205,7 @@ export const StudioSpectrumVisualizer: React.FC<StudioSpectrumVisualizerProps> =
 
         if (peaks[i] > 0.05) {
           const peakY = Math.max(2 * dpr, h - peaks[i] * (h - 10 * dpr) - 3 * dpr);
-          ctx.fillStyle = 'rgba(255, 232, 179, 0.72)';
+          ctx.fillStyle = 'rgba(255, 214, 228, 0.72)';
           ctx.fillRect(x, peakY, barW, Math.max(1.5 * dpr, 2 * dpr));
         }
       }
@@ -244,7 +244,7 @@ export const StudioSpectrumVisualizer: React.FC<StudioSpectrumVisualizerProps> =
 
   return (
     <div
-      className={`rounded-2xl border border-white/10 bg-[#0d0d11]/82 px-4 py-3 backdrop-blur-2xl shadow-2xl ${className}`}
+      className={`rounded-2xl border border-white/10 bg-[#241814]/82 px-4 py-3 backdrop-blur-2xl shadow-2xl ${className}`}
     >
       {previewUrl && (
         <audio
@@ -259,7 +259,7 @@ export const StudioSpectrumVisualizer: React.FC<StudioSpectrumVisualizerProps> =
 
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <AudioLines className="h-3.5 w-3.5 shrink-0 text-[#e5c07b]" />
+          <AudioLines className="h-3.5 w-3.5 shrink-0 text-[#F28FB0]" />
           <span className="text-[11px] font-medium tracking-[0.14em] uppercase text-white/80">
             Studio Spectrum
           </span>
@@ -277,7 +277,7 @@ export const StudioSpectrumVisualizer: React.FC<StudioSpectrumVisualizerProps> =
             <button
               type="button"
               onClick={toggleAnalysis}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#e5c07b]/35 bg-[#e5c07b]/14 px-2.5 py-1 text-[11px] font-medium text-[#f5dfb3] hover:bg-[#e5c07b]/24 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#F28FB0]/35 bg-[#F28FB0]/14 px-2.5 py-1 text-[11px] font-medium text-[#FFD1E0] hover:bg-[#F28FB0]/24 transition-colors"
             >
               {sampleActive ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
               {sampleActive ? 'Stop FFT' : 'Analyze Sample'}
@@ -288,7 +288,7 @@ export const StudioSpectrumVisualizer: React.FC<StudioSpectrumVisualizerProps> =
               title={audible ? 'Mute preview audio (analyze silently)' : 'Unmute 30s preview audio'}
               className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[11px] transition-colors ${
                 audible
-                  ? 'border-[#e5c07b]/45 bg-[#e5c07b]/20 text-[#f7e5be]'
+                  ? 'border-[#F28FB0]/45 bg-[#F28FB0]/20 text-[#FFD6E4]'
                   : 'border-white/12 bg-white/5 text-white/60 hover:text-white'
               }`}
             >

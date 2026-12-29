@@ -202,12 +202,12 @@ export function AudioVisualizer({
         if (isPast) {
           const headGlow = Math.exp(-Math.pow(distFromHead / 0.06, 2));
           if (headGlow > 0.2) {
-            ctx.fillStyle = `rgba(255, 224, 116, ${0.72 + headGlow * 0.28})`;
+            ctx.fillStyle = `rgba(249, 174, 200, ${0.72 + headGlow * 0.28})`;
           } else {
-            ctx.fillStyle = 'rgba(240, 201, 70, 0.62)';
+            ctx.fillStyle = 'rgba(242, 143, 176, 0.65)';
           }
         } else {
-          ctx.fillStyle = 'rgba(220, 228, 245, 0.16)';
+          ctx.fillStyle = 'rgba(220, 190, 198, 0.18)';
         }
 
         const r = Math.min(barWidth / 2, halfH);
@@ -221,9 +221,9 @@ export function AudioVisualizer({
       // Precision vertical playhead needle
       if (dur > 0) {
         const grad = ctx.createLinearGradient(playX, midY - maxAmp * 1.15, playX, midY + maxAmp * 1.15);
-        grad.addColorStop(0, 'rgba(255, 224, 116, 0)');
-        grad.addColorStop(0.5, 'rgba(255, 228, 132, 0.95)');
-        grad.addColorStop(1, 'rgba(255, 224, 116, 0)');
+        grad.addColorStop(0, 'rgba(242, 143, 176, 0)');
+        grad.addColorStop(0.5, 'rgba(255, 200, 220, 0.96)');
+        grad.addColorStop(1, 'rgba(242, 143, 176, 0)');
         ctx.fillStyle = grad;
         ctx.fillRect(Math.max(0, Math.min(rect.width - 1.5, playX - 0.75)), midY - maxAmp * 1.15, 1.5, maxAmp * 2.3);
       }

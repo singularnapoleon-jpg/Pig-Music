@@ -13,7 +13,7 @@ interface InlineSpectrumCanvasProps {
 
 /**
  * Renders live FFT frequency bars directly inside the bottom music length/seek bar.
- * Bars to the left of the playback position render in electric yellow (#FFD400);
+ * Bars to the left of the playback position render in electric yellow (#F28FB0);
  * bars to the right render in crisp translucent white. Zero fake oscillation when idle.
  */
 export function InlineSpectrumCanvas({
@@ -88,7 +88,7 @@ export function InlineSpectrumCanvas({
         const isElapsed = x + barW * 0.5 <= playheadX;
 
         ctx.fillStyle = isElapsed
-          ? '#FFD400'
+          ? '#F28FB0'
           : level > 0
             ? 'rgba(255, 255, 255, 0.28)'
             : 'rgba(255, 255, 255, 0.16)';

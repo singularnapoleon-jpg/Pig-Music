@@ -15,6 +15,7 @@ import {
   Square,
   Youtube,
 } from 'lucide-react';
+import { clearUserScopedCaches } from '../../lib/apiClient';
 import { isTrustedOAuthOrigin } from '../../lib/oauthOrigin';
 import { normalizeTrackKey } from '../../lib/smartQueue';
 import {
@@ -357,12 +358,16 @@ export function ImportView({
     }
   }, [tab, spAuth, refreshSpotifyStatus]);
 
+  const popupRef = useRef<Window | null>(null);
+
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
       if (!isTrustedOAuthOrigin(event.origin)) return;
+      if (!popupRef.current || event.source !== popupRef.current) return;
       const payload = event.data as { type?: string; error?: string } | null;
       if (!payload || typeof payload !== 'object') return;
       if (payload.type === 'OAUTH_AUTH_SUCCESS') {
+        popupRef.current = null;
         if (popupPollRef.current) {
           window.clearInterval(popupPollRef.current);
           popupPollRef.current = null;
@@ -371,6 +376,7 @@ export function ImportView({
         setSpError(null);
         void refreshSpotifyStatus();
       } else if (payload.type === 'OAUTH_AUTH_ERROR') {
+        popupRef.current = null;
         if (popupPollRef.current) {
           window.clearInterval(popupPollRef.current);
           popupPollRef.current = null;
@@ -410,9 +416,11 @@ export function ImportView({
         setSpError('Popup was blocked. Please allow popups for this site and try again.');
         return;
       }
+      popupRef.current = popup;
       if (popupPollRef.current) window.clearInterval(popupPollRef.current);
       popupPollRef.current = window.setInterval(() => {
         if (popup.closed) {
+          popupRef.current = null;
           if (popupPollRef.current) {
             window.clearInterval(popupPollRef.current);
             popupPollRef.current = null;
@@ -430,7 +438,12 @@ export function ImportView({
   const handleDisconnectSpotify = async () => {
     setSpError(null);
     try {
-      await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+      await fetch('/api/auth/logout', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'X-Requested-With': 'CANTO-App' },
+      });
+      clearUserScopedCaches();
       setSpAuth((prev) => (prev ? { ...prev, connected: false, user: undefined } : prev));
       setSpLibrary([]);
       setSpPreview(null);
@@ -590,9 +603,9 @@ export function ImportView({
   return (
     <div className="animate-view-enter mx-auto max-w-3xl space-y-6 pb-12 pt-2">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight text-[#FAFAFA]">Import music</h1>
-        <p className="mt-1.5 text-sm text-[#8B95AC]">
-          Bring public Spotify playlists, YouTube tracks, YouTube playlists, or batches of URLs straight into your CANTO library.
+        <h1 className="text-3xl font-bold tracking-tight text-[#FBF0F2]">Import music</h1>
+        <p className="mt-1.5 text-sm text-[#C2A6AB]">
+          Bring public Spotify playlists, YouTube tracks, YouTube playlists, or batches of URLs straight into your SWINESONG library.
         </p>
       </div>
 
@@ -610,8 +623,8 @@ export function ImportView({
             onClick={() => setTab(item.id)}
             className={`rounded-lg px-4 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
               tab === item.id
-                ? 'bg-[#FFD400]/18 text-[#FFE44D]'
-                : 'text-[#8B95AC] hover:text-[#FAFAFA]'
+                ? 'bg-[#F28FB0]/18 text-[#FFA6C4]'
+                : 'text-[#C2A6AB] hover:text-[#FBF0F2]'
             }`}
           >
             {item.label}
@@ -623,7 +636,7 @@ export function ImportView({
       {tab === 'spotify' && (
         <section className="soundline-surface-soft space-y-5 rounded-2xl p-5 sm:p-6">
           {/* Connection status card */}
-          <div className="flex flex-col gap-3 rounded-xl border border-white/[0.06] bg-[#0A0A0D] p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 rounded-xl border border-white/[0.06] bg-[#231714] p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 items-center gap-3">
               {spAuth?.connected && spAuth.user?.avatarUrl ? (
                 <img
@@ -633,12 +646,12 @@ export function ImportView({
                   referrerPolicy="no-referrer"
                 />
               ) : (
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FFD400]/14 text-[#FFD400]">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F28FB0]/14 text-[#F28FB0]">
                   <ShieldCheck size={18} />
                 </div>
               )}
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-[#FAFAFA]">
+                <p className="truncate text-sm font-semibold text-[#FBF0F2]">
                   {spAuthLoading
                     ? 'Checking Spotify connection...'
                     : spAuth?.connected
@@ -647,7 +660,7 @@ export function ImportView({
                         ? 'Spotify API credentials needed'
                         : 'Connect your Spotify account'}
                 </p>
-                <p className="text-xs text-[#7A849A]">
+                <p className="text-xs text-[#AB8E93]">
                   {spAuth?.connected
                     ? 'Browse your saved playlists or paste any accessible playlist URL below.'
                     : spAuth?.configured === false
@@ -664,7 +677,7 @@ export function ImportView({
                     type="button"
                     onClick={() => void loadSpotifyLibrary()}
                     disabled={spLibraryLoading}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/[0.1] px-3 text-xs font-medium text-[#C3CADB] hover:border-[#FFD400]/35 hover:text-[#FAFAFA] disabled:opacity-50"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/[0.1] px-3 text-xs font-medium text-[#C3CADB] hover:border-[#F28FB0]/35 hover:text-[#FBF0F2] disabled:opacity-50"
                   >
                     <RefreshCw size={13} className={spLibraryLoading ? 'animate-spin' : ''} />
                     <span>Refresh</span>
@@ -694,7 +707,7 @@ export function ImportView({
 
           {/* Transparent setup & Redirect URI helper (always accessible to resolve redirect_uri mismatch) */}
           {spAuth?.configured === false ? (
-            <div className="space-y-3 rounded-xl border border-[#FFD400]/22 bg-[#FFD400]/[0.06] p-4 text-xs leading-relaxed text-[#DDD5BF]">
+            <div className="space-y-3 rounded-xl border border-[#F28FB0]/22 bg-[#F28FB0]/[0.06] p-4 text-xs leading-relaxed text-[#DDD5BF]">
               <p className="font-semibold text-[#FFE589]">How to enable official Spotify OAuth</p>
               <ol className="list-decimal space-y-2 pl-4 text-[#B3BCCF]">
                 <li>
@@ -703,7 +716,7 @@ export function ImportView({
                     href="https://developer.spotify.com/dashboard"
                     target="_blank"
                     rel="noreferrer"
-                    className="text-[#FFE44D] underline hover:text-white"
+                    className="text-[#FFA6C4] underline hover:text-white"
                   >
                     developer.spotify.com/dashboard
                   </a>
@@ -713,11 +726,11 @@ export function ImportView({
                   <span>Add BOTH exact Redirect URIs under your Spotify app settings:</span>
                   <div className="space-y-1.5">
                     <div>
-                      <span className="mb-0.5 block text-[10px] uppercase tracking-wider text-[#9BA3B8]">
+                      <span className="mb-0.5 block text-[10px] uppercase tracking-wider text-[#CDB3B8]">
                         Development URL
                       </span>
                       <div className="flex items-center gap-2">
-                        <code className="min-w-0 flex-1 truncate rounded-lg border border-white/[0.08] bg-[#0A0D14] px-2.5 py-1.5 font-mono text-[11px] text-[#FAFAFA]">
+                        <code className="min-w-0 flex-1 truncate rounded-lg border border-white/[0.08] bg-[#0A0D14] px-2.5 py-1.5 font-mono text-[11px] text-[#FBF0F2]">
                           {devRedirectUri}
                         </code>
                         <button
@@ -727,7 +740,7 @@ export function ImportView({
                             setSpCopiedCallback(true);
                             window.setTimeout(() => setSpCopiedCallback(false), 1800);
                           }}
-                          className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-white/[0.1] px-2.5 text-[11px] font-medium text-[#DCE2EE] hover:border-[#FFD400]/40 hover:text-[#FFE44D]"
+                          className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-white/[0.1] px-2.5 text-[11px] font-medium text-[#F2DFE2] hover:border-[#F28FB0]/40 hover:text-[#FFA6C4]"
                         >
                           {spCopiedCallback ? <Check size={12} /> : <Copy size={12} />}
                           <span>{spCopiedCallback ? 'Copied' : 'Copy'}</span>
@@ -735,11 +748,11 @@ export function ImportView({
                       </div>
                     </div>
                     <div>
-                      <span className="mb-0.5 block text-[10px] uppercase tracking-wider text-[#9BA3B8]">
+                      <span className="mb-0.5 block text-[10px] uppercase tracking-wider text-[#CDB3B8]">
                         Published / Shared URL
                       </span>
                       <div className="flex items-center gap-2">
-                        <code className="min-w-0 flex-1 truncate rounded-lg border border-white/[0.08] bg-[#0A0D14] px-2.5 py-1.5 font-mono text-[11px] text-[#FAFAFA]">
+                        <code className="min-w-0 flex-1 truncate rounded-lg border border-white/[0.08] bg-[#0A0D14] px-2.5 py-1.5 font-mono text-[11px] text-[#FBF0F2]">
                           {sharedRedirectUri}
                         </code>
                         <button
@@ -749,7 +762,7 @@ export function ImportView({
                             setSpCopiedShared(true);
                             window.setTimeout(() => setSpCopiedShared(false), 1800);
                           }}
-                          className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-white/[0.1] px-2.5 text-[11px] font-medium text-[#DCE2EE] hover:border-[#FFD400]/40 hover:text-[#FFE44D]"
+                          className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-white/[0.1] px-2.5 text-[11px] font-medium text-[#F2DFE2] hover:border-[#F28FB0]/40 hover:text-[#FFA6C4]"
                         >
                           {spCopiedShared ? <Check size={12} /> : <Copy size={12} />}
                           <span>{spCopiedShared ? 'Copied' : 'Copy'}</span>
@@ -759,45 +772,45 @@ export function ImportView({
                   </div>
                 </li>
                 <li>
-                  Add <code className="font-mono text-[#FAFAFA]">SPOTIFY_CLIENT_ID</code> and{' '}
-                  <code className="font-mono text-[#FAFAFA]">SPOTIFY_CLIENT_SECRET</code> in{' '}
-                  <span className="text-[#FAFAFA]">Settings &gt; Secrets</span>, then reload this tab.
+                  Add <code className="font-mono text-[#FBF0F2]">SPOTIFY_CLIENT_ID</code> and{' '}
+                  <code className="font-mono text-[#FBF0F2]">SPOTIFY_CLIENT_SECRET</code> in{' '}
+                  <span className="text-[#FBF0F2]">Settings &gt; Secrets</span>, then reload this tab.
                 </li>
               </ol>
-              <p className="border-t border-white/[0.06] pt-2.5 text-[11px] text-[#7A849A]">
+              <p className="border-t border-white/[0.06] pt-2.5 text-[11px] text-[#AB8E93]">
                 Spotify API notes: New developer apps start in Development Mode (up to 25 allowlisted test users), algorithmic/editorial Spotify playlists may be restricted, and Spotify deprecated <code className="font-mono">/audio-features</code> &amp; <code className="font-mono">/recommendations</code> for new apps.
               </p>
             </div>
           ) : (
-            <div className="rounded-xl border border-white/[0.07] bg-[#0A0A0D]/80 px-3.5 py-2.5 text-xs">
+            <div className="rounded-xl border border-white/[0.07] bg-[#231714]/80 px-3.5 py-2.5 text-xs">
               <button
                 type="button"
                 onClick={() => setSpShowUris((v) => !v)}
-                className="flex w-full items-center justify-between text-left text-[11.5px] font-medium text-[#9BA3B8] hover:text-[#FFE44D] transition-colors"
+                className="flex w-full items-center justify-between text-left text-[11.5px] font-medium text-[#CDB3B8] hover:text-[#FFA6C4] transition-colors"
               >
                 <span>Spotify Redirect URIs (fix &ldquo;redirect_uri not matching&rdquo;)</span>
-                <span className="text-[#FFD400]">{spShowUris ? 'Hide' : 'Show URLs'}</span>
+                <span className="text-[#F28FB0]">{spShowUris ? 'Hide' : 'Show URLs'}</span>
               </button>
               {spShowUris && (
                 <div className="mt-3 space-y-2 border-t border-white/[0.06] pt-3">
-                  <p className="text-[11px] text-[#7A849A]">
+                  <p className="text-[11px] text-[#AB8E93]">
                     Make sure BOTH exact URLs below are added under your app&rsquo;s Redirect URIs in{' '}
                     <a
                       href="https://developer.spotify.com/dashboard"
                       target="_blank"
                       rel="noreferrer"
-                      className="text-[#FFE44D] underline"
+                      className="text-[#FFA6C4] underline"
                     >
                       Spotify Developer Dashboard
                     </a>
                     :
                   </p>
                   <div>
-                    <span className="mb-0.5 block text-[10px] uppercase tracking-wider text-[#6E788E]">
+                    <span className="mb-0.5 block text-[10px] uppercase tracking-wider text-[#9C8085]">
                       Development URL
                     </span>
                     <div className="flex items-center gap-2">
-                      <code className="min-w-0 flex-1 truncate rounded-lg border border-white/[0.08] bg-[#050507] px-2.5 py-1.5 font-mono text-[11px] text-[#FAFAFA]">
+                      <code className="min-w-0 flex-1 truncate rounded-lg border border-white/[0.08] bg-[#1A110E] px-2.5 py-1.5 font-mono text-[11px] text-[#FBF0F2]">
                         {devRedirectUri}
                       </code>
                       <button
@@ -807,7 +820,7 @@ export function ImportView({
                           setSpCopiedCallback(true);
                           window.setTimeout(() => setSpCopiedCallback(false), 1800);
                         }}
-                        className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-white/[0.1] px-2.5 text-[11px] font-medium text-[#DCE2EE] hover:border-[#FFD400]/40 hover:text-[#FFE44D]"
+                        className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-white/[0.1] px-2.5 text-[11px] font-medium text-[#F2DFE2] hover:border-[#F28FB0]/40 hover:text-[#FFA6C4]"
                       >
                         {spCopiedCallback ? <Check size={12} /> : <Copy size={12} />}
                         <span>{spCopiedCallback ? 'Copied' : 'Copy'}</span>
@@ -815,11 +828,11 @@ export function ImportView({
                     </div>
                   </div>
                   <div>
-                    <span className="mb-0.5 block text-[10px] uppercase tracking-wider text-[#6E788E]">
+                    <span className="mb-0.5 block text-[10px] uppercase tracking-wider text-[#9C8085]">
                       Published / Shared URL
                     </span>
                     <div className="flex items-center gap-2">
-                      <code className="min-w-0 flex-1 truncate rounded-lg border border-white/[0.08] bg-[#050507] px-2.5 py-1.5 font-mono text-[11px] text-[#FAFAFA]">
+                      <code className="min-w-0 flex-1 truncate rounded-lg border border-white/[0.08] bg-[#1A110E] px-2.5 py-1.5 font-mono text-[11px] text-[#FBF0F2]">
                         {sharedRedirectUri}
                       </code>
                       <button
@@ -829,7 +842,7 @@ export function ImportView({
                           setSpCopiedShared(true);
                           window.setTimeout(() => setSpCopiedShared(false), 1800);
                         }}
-                        className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-white/[0.1] px-2.5 text-[11px] font-medium text-[#DCE2EE] hover:border-[#FFD400]/40 hover:text-[#FFE44D]"
+                        className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-white/[0.1] px-2.5 text-[11px] font-medium text-[#F2DFE2] hover:border-[#F28FB0]/40 hover:text-[#FFA6C4]"
                       >
                         {spCopiedShared ? <Check size={12} /> : <Copy size={12} />}
                         <span>{spCopiedShared ? 'Copied' : 'Copy'}</span>
@@ -846,7 +859,7 @@ export function ImportView({
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-semibold text-[#B3BCCF]">Your Spotify playlists</p>
-                {spLibraryLoading && <Loader2 size={13} className="animate-spin text-[#FFD400]" />}
+                {spLibraryLoading && <Loader2 size={13} className="animate-spin text-[#F28FB0]" />}
               </div>
               {spLibrary.length > 0 ? (
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -860,7 +873,7 @@ export function ImportView({
                         setSpUrl(url);
                         void handleFetchSpotify(url);
                       }}
-                      className="flex items-center gap-3 rounded-xl border border-white/[0.06] bg-[#0A0A0D] p-2.5 text-left transition-colors hover:border-[#FFD400]/32 hover:bg-[#FFD400]/[0.06] disabled:opacity-60"
+                      className="flex items-center gap-3 rounded-xl border border-white/[0.06] bg-[#231714] p-2.5 text-left transition-colors hover:border-[#F28FB0]/32 hover:bg-[#F28FB0]/[0.06] disabled:opacity-60"
                     >
                       <ArtworkImage
                         src={pl.artworkUrl}
@@ -869,8 +882,8 @@ export function ImportView({
                         iconSize={16}
                       />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-[#FAFAFA]">{pl.title}</p>
-                        <p className="truncate text-xs text-[#7A849A]">
+                        <p className="truncate text-sm font-medium text-[#FBF0F2]">{pl.title}</p>
+                        <p className="truncate text-xs text-[#AB8E93]">
                           {pl.owner} · {pl.totalTracks} tracks
                         </p>
                       </div>
@@ -879,7 +892,7 @@ export function ImportView({
                 </div>
               ) : (
                 !spLibraryLoading && (
-                  <p className="rounded-xl border border-white/[0.06] bg-[#0A0A0D] px-3.5 py-3 text-xs text-[#7A849A]">
+                  <p className="rounded-xl border border-white/[0.06] bg-[#231714] px-3.5 py-3 text-xs text-[#AB8E93]">
                     No playlists returned from your Spotify library yet. Paste any playlist link below.
                   </p>
                 )
@@ -918,7 +931,7 @@ export function ImportView({
                     }
                   }}
                   placeholder="https://open.spotify.com/playlist/..."
-                  className="h-11 min-w-0 flex-1 rounded-xl border border-white/[0.08] bg-[#0A0D14] px-3.5 text-sm text-[#FAFAFA] placeholder-[#5E687E] focus:border-[#FFD400]/60 focus:outline-none"
+                  className="h-11 min-w-0 flex-1 rounded-xl border border-white/[0.08] bg-[#0A0D14] px-3.5 text-sm text-[#FBF0F2] placeholder-[#5E687E] focus:border-[#F28FB0]/60 focus:outline-none"
                 />
                 <button
                   type="submit"
@@ -929,15 +942,15 @@ export function ImportView({
                   <span>{spLoading ? 'Loading...' : 'Load playlist'}</span>
                 </button>
               </div>
-              <p className="mt-2 text-[11px] text-[#6E788E]">
+              <p className="mt-2 text-[11px] text-[#9C8085]">
                 Reads up to 300 tracks via the official Spotify Web API, preserving original playlist order and flagging duplicates before you import.
               </p>
             </div>
           </form>
 
           {spError && (
-            <div className="flex items-start gap-2.5 rounded-xl border border-[#FFD400]/28 bg-[#FFD400]/10 p-3.5 text-xs text-[#EDF0F7]">
-              <AlertCircle size={15} className="mt-0.5 shrink-0 text-[#FFD400]" />
+            <div className="flex items-start gap-2.5 rounded-xl border border-[#F28FB0]/28 bg-[#F28FB0]/10 p-3.5 text-xs text-[#FBF0F2]">
+              <AlertCircle size={15} className="mt-0.5 shrink-0 text-[#F28FB0]" />
               <span>{spError}</span>
             </div>
           )}
@@ -958,12 +971,12 @@ export function ImportView({
                     value={spPlaylistName}
                     onChange={(e) => setSpPlaylistName(e.target.value)}
                     aria-label="Playlist name"
-                    className="w-full bg-transparent font-display text-xl font-bold text-[#FAFAFA] focus:border-b focus:border-[#FFD400] focus:outline-none"
+                    className="w-full bg-transparent font-display text-xl font-bold text-[#FBF0F2] focus:border-b focus:border-[#F28FB0] focus:outline-none"
                   />
                   {spPreview.description && (
-                    <p className="line-clamp-2 text-xs text-[#9BA3B8]">{spPreview.description}</p>
+                    <p className="line-clamp-2 text-xs text-[#CDB3B8]">{spPreview.description}</p>
                   )}
-                  <p className="text-xs text-[#7A849A]">
+                  <p className="text-xs text-[#AB8E93]">
                     By {spPreview.owner} · {spPreview.tracks.length} loaded · {spStats.available} new ·{' '}
                     {spStats.duplicate} already in library
                     {spStats.unavailable > 0 ? ` · ${spStats.unavailable} unavailable` : ''}
@@ -984,7 +997,7 @@ export function ImportView({
                         ),
                       )
                     }
-                    className="text-[#B3BCCF] hover:text-[#FFE44D]"
+                    className="text-[#B3BCCF] hover:text-[#FFA6C4]"
                   >
                     Select new ({spStats.available})
                   </button>
@@ -995,14 +1008,14 @@ export function ImportView({
                         new Set(spPreview.tracks.filter((t) => !t.unavailable).map((t) => t.id)),
                       )
                     }
-                    className="text-[#B3BCCF] hover:text-[#FFE44D]"
+                    className="text-[#B3BCCF] hover:text-[#FFA6C4]"
                   >
                     Select all available
                   </button>
                   <button
                     type="button"
                     onClick={() => setSpSelected(new Set())}
-                    className="text-[#6E788E] hover:text-[#FAFAFA]"
+                    className="text-[#9C8085] hover:text-[#FBF0F2]"
                   >
                     Clear
                   </button>
@@ -1026,7 +1039,7 @@ export function ImportView({
               {spImporting && spProgress && (
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
                   <div
-                    className="h-full rounded-full bg-[#FFD400] transition-all duration-300"
+                    className="h-full rounded-full bg-[#F28FB0] transition-all duration-300"
                     style={{ width: `${Math.round((spProgress.done / Math.max(1, spProgress.total)) * 100)}%` }}
                   />
                 </div>
@@ -1049,7 +1062,7 @@ export function ImportView({
                           return next;
                         });
                       }}
-                      className={`flex w-full items-center gap-3 px-2 py-2 text-left transition-colors hover:bg-[#FFD400]/[0.06] disabled:cursor-not-allowed ${
+                      className={`flex w-full items-center gap-3 px-2 py-2 text-left transition-colors hover:bg-[#F28FB0]/[0.06] disabled:cursor-not-allowed ${
                         t.unavailable ? 'opacity-45' : 'disabled:opacity-60'
                       }`}
                     >
@@ -1057,9 +1070,9 @@ export function ImportView({
                         {(t.orderIndex ?? idx) + 1}
                       </span>
                       {t.unavailable ? (
-                        <AlertCircle size={15} className="shrink-0 text-[#6E788E]" />
+                        <AlertCircle size={15} className="shrink-0 text-[#9C8085]" />
                       ) : checked ? (
-                        <CheckSquare size={15} className="shrink-0 text-[#FFD400]" />
+                        <CheckSquare size={15} className="shrink-0 text-[#F28FB0]" />
                       ) : (
                         <Square size={15} className="shrink-0 text-[#525C72]" />
                       )}
@@ -1070,7 +1083,7 @@ export function ImportView({
                         iconSize={13}
                       />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-[#EDF0F7]">
+                        <p className="truncate text-sm font-medium text-[#FBF0F2]">
                           {t.title}
                           {t.isExplicit ? (
                             <span className="ml-1.5 inline-block rounded bg-white/10 px-1 py-0.2 align-middle text-[9px] font-semibold text-[#B3BCCF]">
@@ -1078,13 +1091,13 @@ export function ImportView({
                             </span>
                           ) : null}
                         </p>
-                        <p className="truncate text-xs text-[#7A849A]">
+                        <p className="truncate text-xs text-[#AB8E93]">
                           {t.artist}
                           {t.album ? ` · ${t.album}` : ''}
                         </p>
                       </div>
                       {t.unavailable ? (
-                        <span className="shrink-0 text-[11px] font-medium text-[#6E788E]">
+                        <span className="shrink-0 text-[11px] font-medium text-[#9C8085]">
                           Unavailable
                         </span>
                       ) : isDup ? (
@@ -1092,7 +1105,7 @@ export function ImportView({
                           In library
                         </span>
                       ) : null}
-                      <span className="w-11 shrink-0 text-right text-xs text-[#6E788E] tabular-nums">
+                      <span className="w-11 shrink-0 text-right text-xs text-[#9C8085] tabular-nums">
                         {formatDuration(t.durationSeconds)}
                       </span>
                     </button>
@@ -1101,8 +1114,8 @@ export function ImportView({
               </div>
 
               {spUnmatched.length > 0 && (
-                <div className="rounded-xl border border-[#FFD400]/25 bg-[#FFD400]/[0.07] p-3.5 text-xs text-[#DCE2EE]">
-                  <p className="font-semibold text-[#FFE44D]">
+                <div className="rounded-xl border border-[#F28FB0]/25 bg-[#F28FB0]/[0.07] p-3.5 text-xs text-[#F2DFE2]">
+                  <p className="font-semibold text-[#FFA6C4]">
                     {spUnmatched.length} {spUnmatched.length === 1 ? 'track' : 'tracks'} could not be matched to a playable stream:
                   </p>
                   <ul className="mt-1.5 max-h-28 space-y-0.5 overflow-y-auto text-[#B3BCCF]">
@@ -1149,7 +1162,7 @@ export function ImportView({
                     }
                   }}
                   placeholder="https://www.youtube.com/watch?v=... or youtu.be/..."
-                  className="h-11 flex-1 rounded-xl border border-white/10 bg-[#0B0E17] px-3.5 text-sm text-white placeholder-zinc-500 focus:border-[#FFD400] focus:outline-none"
+                  className="h-11 flex-1 rounded-xl border border-white/10 bg-[#0B0E17] px-3.5 text-sm text-white placeholder-zinc-500 focus:border-[#F28FB0] focus:outline-none"
                 />
                 <button
                   type="submit"
@@ -1167,8 +1180,8 @@ export function ImportView({
           </form>
 
           {singleError && (
-            <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-[#FFD400]/30 bg-[#FFD400]/10 p-3.5 text-sm text-zinc-100">
-              <AlertCircle size={17} className="mt-0.5 shrink-0 text-[#FFD400]" />
+            <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-[#F28FB0]/30 bg-[#F28FB0]/10 p-3.5 text-sm text-zinc-100">
+              <AlertCircle size={17} className="mt-0.5 shrink-0 text-[#F28FB0]" />
               <p>{singleError}</p>
             </div>
           )}
@@ -1194,7 +1207,7 @@ export function ImportView({
                         maxLength={140}
                         value={editTitle}
                         onChange={(e) => setEditTitle(e.target.value)}
-                        className="h-9 w-full rounded-lg border border-white/10 bg-[#0B0E17] px-3 text-sm text-white focus:border-[#FFD400] focus:outline-none"
+                        className="h-9 w-full rounded-lg border border-white/10 bg-[#0B0E17] px-3 text-sm text-white focus:border-[#F28FB0] focus:outline-none"
                       />
                     </div>
                     <div>
@@ -1207,7 +1220,7 @@ export function ImportView({
                         maxLength={100}
                         value={editArtist}
                         onChange={(e) => setEditArtist(e.target.value)}
-                        className="h-9 w-full rounded-lg border border-white/10 bg-[#0B0E17] px-3 text-sm text-white focus:border-[#FFD400] focus:outline-none"
+                        className="h-9 w-full rounded-lg border border-white/10 bg-[#0B0E17] px-3 text-sm text-white focus:border-[#F28FB0] focus:outline-none"
                       />
                     </div>
                   </div>
@@ -1241,7 +1254,7 @@ export function ImportView({
                     id="single-dest"
                     value={singleTargetPlaylist}
                     onChange={(e) => setSingleTargetPlaylist(e.target.value)}
-                    className="h-10 w-full rounded-lg border border-white/10 bg-[#0B0E17] px-3 text-sm text-white focus:border-[#FFD400] focus:outline-none"
+                    className="h-10 w-full rounded-lg border border-white/10 bg-[#0B0E17] px-3 text-sm text-white focus:border-[#F28FB0] focus:outline-none"
                   >
                     <option value="">Library only (All Tracks)</option>
                     {playlists.map((pl) => (
@@ -1264,7 +1277,7 @@ export function ImportView({
                   <button
                     type="button"
                     onClick={() => handleConfirmSingle(true)}
-                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#FFD400] px-5 text-sm font-semibold text-[#080A0F] transition-colors hover:bg-[#FFD400] whitespace-nowrap shrink-0"
+                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#F28FB0] px-5 text-sm font-semibold text-[#231316] transition-colors hover:bg-[#F28FB0] whitespace-nowrap shrink-0"
                   >
                     <Play size={15} className="fill-current" />
                     <span>Import &amp; play</span>
@@ -1310,7 +1323,7 @@ export function ImportView({
                     if (playlistError) setPlaylistError(null);
                   }}
                   placeholder="https://www.youtube.com/playlist?list=PL..."
-                  className="h-11 flex-1 rounded-xl border border-white/10 bg-[#0B0E17] px-3.5 text-sm text-white placeholder-zinc-500 focus:border-[#FFD400] focus:outline-none"
+                  className="h-11 flex-1 rounded-xl border border-white/10 bg-[#0B0E17] px-3.5 text-sm text-white placeholder-zinc-500 focus:border-[#F28FB0] focus:outline-none"
                 />
                 <button
                   type="submit"
@@ -1328,8 +1341,8 @@ export function ImportView({
           </form>
 
           {playlistError && (
-            <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-[#FFD400]/30 bg-[#FFD400]/10 p-3.5 text-sm text-zinc-100">
-              <AlertCircle size={17} className="mt-0.5 shrink-0 text-[#FFD400]" />
+            <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-[#F28FB0]/30 bg-[#F28FB0]/10 p-3.5 text-sm text-zinc-100">
+              <AlertCircle size={17} className="mt-0.5 shrink-0 text-[#F28FB0]" />
               <p>{playlistError}</p>
             </div>
           )}
@@ -1377,7 +1390,7 @@ export function ImportView({
                       }`}
                     >
                       {checked ? (
-                        <CheckSquare size={17} className="shrink-0 text-[#FFD400]" />
+                        <CheckSquare size={17} className="shrink-0 text-[#F28FB0]" />
                       ) : (
                         <Square size={17} className="shrink-0 text-zinc-500" />
                       )}
@@ -1408,7 +1421,7 @@ export function ImportView({
                     id="pl-dest-mode"
                     value={playlistDestination}
                     onChange={(e) => setPlaylistDestination(e.target.value)}
-                    className="h-10 w-full rounded-lg border border-white/10 bg-[#0B0E17] px-3 text-sm text-white focus:border-[#FFD400] focus:outline-none"
+                    className="h-10 w-full rounded-lg border border-white/10 bg-[#0B0E17] px-3 text-sm text-white focus:border-[#F28FB0] focus:outline-none"
                   >
                     <option value="new">Create new playlist</option>
                     {playlists.map((pl) => (
@@ -1430,7 +1443,7 @@ export function ImportView({
                       maxLength={80}
                       value={newPlaylistName}
                       onChange={(e) => setNewPlaylistName(e.target.value)}
-                      className="h-10 w-full rounded-lg border border-white/10 bg-[#0B0E17] px-3 text-sm text-white focus:border-[#FFD400] focus:outline-none"
+                      className="h-10 w-full rounded-lg border border-white/10 bg-[#0B0E17] px-3 text-sm text-white focus:border-[#F28FB0] focus:outline-none"
                     />
                   </div>
                 )}
@@ -1441,7 +1454,7 @@ export function ImportView({
                   type="button"
                   disabled={selectedIds.size === 0}
                   onClick={handleConfirmPlaylistImport}
-                  className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#FFD400] px-5 text-sm font-semibold text-[#080A0F] transition-colors hover:bg-[#FFD400] disabled:bg-zinc-700 disabled:text-zinc-400"
+                  className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#F28FB0] px-5 text-sm font-semibold text-[#231316] transition-colors hover:bg-[#F28FB0] disabled:bg-zinc-700 disabled:text-zinc-400"
                 >
                   <ListMusic size={16} />
                   <span>
@@ -1468,7 +1481,7 @@ export function ImportView({
                 value={bulkText}
                 onChange={(e) => setBulkText(e.target.value)}
                 placeholder={`https://www.youtube.com/watch?v=8GW6sLrK40k\nhttps://youtu.be/6XJBDX3Z0BY\nhttps://music.youtube.com/watch?v=hQ5x8pHoIPA`}
-                className="w-full rounded-xl border border-white/10 bg-[#0B0E17] p-3.5 font-mono text-xs leading-relaxed text-zinc-100 placeholder-zinc-600 focus:border-[#FFD400] focus:outline-none"
+                className="w-full rounded-xl border border-white/10 bg-[#0B0E17] p-3.5 font-mono text-xs leading-relaxed text-zinc-100 placeholder-zinc-600 focus:border-[#F28FB0] focus:outline-none"
               />
             </div>
 
@@ -1481,7 +1494,7 @@ export function ImportView({
                   id="bulk-dest"
                   value={bulkTargetPlaylist}
                   onChange={(e) => setBulkTargetPlaylist(e.target.value)}
-                  className="h-10 w-full rounded-lg border border-white/10 bg-[#0B0E17] px-3 text-sm text-white focus:border-[#FFD400] focus:outline-none"
+                  className="h-10 w-full rounded-lg border border-white/10 bg-[#0B0E17] px-3 text-sm text-white focus:border-[#F28FB0] focus:outline-none"
                 >
                   <option value="">Library only (All Tracks)</option>
                   {playlists.map((pl) => (
@@ -1495,7 +1508,7 @@ export function ImportView({
               <button
                 type="submit"
                 disabled={bulkRunning || !bulkText.trim()}
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#FFD400] px-5 text-sm font-semibold text-[#080A0F] transition-colors hover:bg-[#FFD400] disabled:bg-zinc-700 disabled:text-zinc-400 whitespace-nowrap shrink-0"
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#F28FB0] px-5 text-sm font-semibold text-[#231316] transition-colors hover:bg-[#F28FB0] disabled:bg-zinc-700 disabled:text-zinc-400 whitespace-nowrap shrink-0"
               >
                 {bulkRunning ? <Loader2 size={15} className="animate-spin" /> : <Plus size={15} />}
                 <span>
@@ -1508,14 +1521,14 @@ export function ImportView({
           </form>
 
           {bulkSummary && (
-            <div className="mt-4 flex items-center gap-2 text-sm font-medium text-[#FFD400]">
+            <div className="mt-4 flex items-center gap-2 text-sm font-medium text-[#F28FB0]">
               <Check size={16} />
               <span>{bulkSummary}</span>
             </div>
           )}
 
           {bulkErrors.length > 0 && (
-            <div className="mt-3 space-y-1 rounded-xl border border-[#FFD400]/30 bg-[#FFD400]/10 p-3 text-xs text-zinc-100">
+            <div className="mt-3 space-y-1 rounded-xl border border-[#F28FB0]/30 bg-[#F28FB0]/10 p-3 text-xs text-zinc-100">
               {bulkErrors.map((err, i) => (
                 <p key={i}>{err}</p>
               ))}

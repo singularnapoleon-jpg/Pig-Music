@@ -432,6 +432,23 @@ export interface TrackTempoResponse {
   source: 'detected' | 'estimated';
 }
 
+export interface ListeningHistoryEntry {
+  id: string;
+  trackId: string;
+  youtubeId: string;
+  audioYoutubeId?: string;
+  musicVideoYoutubeId?: string;
+  title: string;
+  artist: string;
+  album?: string;
+  genre?: string;
+  artworkUrl?: string;
+  thumbnailUrl: string;
+  durationSeconds: number;
+  playbackMode: 'audio' | 'video';
+  playedAt: number;
+}
+
 export type ViewRoute =
   | { type: 'home' }
   | { type: 'genres' }
@@ -440,6 +457,7 @@ export type ViewRoute =
   | { type: 'finder' }
   | { type: 'search'; query?: string }
   | { type: 'import' }
+  | { type: 'history' }
   | { type: 'liked' }
   | { type: 'library' }
   | { type: 'saved-albums' }

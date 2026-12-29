@@ -9,25 +9,35 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import type { LyricsResponse, Track } from '../types';
+import { cachedFetchJson } from '../lib/apiClient';
+import { safeExternalUrl } from '../lib/safeUrl';
 
 const OFFSET_STORAGE_KEY = 'soundline_lyric_offsets_v1';
+let offsetCache: Record<string, number> | null = null;
 
 function readStoredOffsets(): Record<string, number> {
+  if (offsetCache) return offsetCache;
   try {
     const raw = window.localStorage.getItem(OFFSET_STORAGE_KEY);
-    if (!raw) return {};
+    if (!raw) {
+      offsetCache = {};
+      return offsetCache;
+    }
     const parsed = JSON.parse(raw) as unknown;
-    return parsed && typeof parsed === 'object' ? (parsed as Record<string, number>) : {};
+    offsetCache = parsed && typeof parsed === 'object' ? (parsed as Record<string, number>) : {};
+    return offsetCache;
   } catch {
-    return {};
+    offsetCache = {};
+    return offsetCache;
   }
 }
 
 function writeStoredOffset(key: string, value: number) {
   try {
-    const current = readStoredOffsets();
+    const current = { ...readStoredOffsets() };
     if (Math.abs(value) < 0.01) delete current[key];
     else current[key] = Number(value.toFixed(2));
+    offsetCache = current;
     window.localStorage.setItem(OFFSET_STORAGE_KEY, JSON.stringify(current));
   } catch {
     // ignore storage errors
@@ -115,21 +125,26 @@ export function LyricsView({
       params.set('videoId', activeVideoId);
     }
 
-    fetch(`/api/lyrics?${params.toString()}`)
-      .then(async (res) => {
-        const data = (await res.json()) as LyricsResponse & { error?: string };
-        if (!res.ok) throw new Error(data.error || 'Could not load lyrics.');
-        return data;
-      })
+    const controller = new AbortController();
+    cachedFetchJson<LyricsResponse>(`/api/lyrics?${params.toString()}`, {
+      ttlMs: 10 * 60_000,
+      timeoutMs: 9000,
+      retries: 1,
+      signal: controller.signal,
+    })
       .then((data) => {
-        if (!cancelled) {
+        if (cancelled || controller.signal.aborted) return;
+        if (!data) {
+          setError('Unable to load lyrics right now.');
+          setLyrics(null);
+        } else {
           setLyrics(data);
-          setLoading(false);
         }
+        setLoading(false);
       })
-      .catch((err) => {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Unable to load lyrics right now.');
+      .catch(() => {
+        if (!cancelled && !controller.signal.aborted) {
+          setError('Unable to load lyrics right now.');
           setLyrics(null);
           setLoading(false);
         }
@@ -137,6 +152,7 @@ export function LyricsView({
 
     return () => {
       cancelled = true;
+      controller.abort();
     };
   }, [track?.id, track?.title, track?.artist, track?.durationSeconds, activeVideoId, mediaType, videoDurBucket]);
 
@@ -216,7 +232,7 @@ export function LyricsView({
   if (loading) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
-        <Loader2 size={22} className="animate-spin text-[#F0C946]" aria-hidden="true" />
+        <Loader2 size={22} className="animate-spin text-[#EE8AAE]" aria-hidden="true" />
         <p className="text-xs text-zinc-400">Verifying lyrics for {track.title}...</p>
       </div>
     );
@@ -243,12 +259,12 @@ export function LyricsView({
             ? 'This song is marked as instrumental and does not contain lyrics.'
             : 'We could not verify matching lyrics for this exact song and artist yet.'}
         </p>
-        {lyrics?.geniusUrl && (
+        {safeExternalUrl(lyrics?.geniusUrl) && (
           <a
-            href={lyrics.geniusUrl}
+            href={safeExternalUrl(lyrics?.geniusUrl)}
             target="_blank"
-            rel="noreferrer"
-            className="mt-4 inline-flex items-center gap-1.5 text-xs font-medium text-[#F5D45F] hover:underline"
+            rel="noopener noreferrer"
+            className="mt-4 inline-flex items-center gap-1.5 text-xs font-medium text-[#F9B4CB] hover:underline"
           >
             <span>View on Genius</span>
             <ExternalLink size={12} />
@@ -263,7 +279,7 @@ export function LyricsView({
   return (
     <div className="relative flex h-full min-h-0 flex-col">
       {/* Header status + sync controls toggle */}
-      <div className="mb-2.5 flex shrink-0 items-center justify-between gap-2 border-b border-[#F0C946]/12 pb-2.5 text-xs text-[#8B95AC]">
+      <div className="mb-2.5 flex shrink-0 items-center justify-between gap-2 border-b border-[#EE8AAE]/12 pb-2.5 text-xs text-[#C2A6AB]">
         <span className="truncate">
           {showSynced ? 'Synced lyrics' : 'Plain lyrics'} · {lyrics.source || 'LRCLIB'}
           {syncOffset !== 0 && showSynced ? ` · ${formattedOffset}` : ''}
@@ -277,7 +293,7 @@ export function LyricsView({
               aria-label="Adjust lyrics timing offset"
               className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium transition-colors ${
                 offsetOpen || syncOffset !== 0 || lyrics.durationMismatch
-                  ? 'bg-[#F0C946]/14 text-[#F5D45F]'
+                  ? 'bg-[#EE8AAE]/14 text-[#F9B4CB]'
                   : 'text-zinc-400 hover:text-white'
               }`}
             >
@@ -285,11 +301,11 @@ export function LyricsView({
               <span>Sync</span>
             </button>
           )}
-          {lyrics.geniusUrl && (
+          {safeExternalUrl(lyrics.geniusUrl) && (
             <a
-              href={lyrics.geniusUrl}
+              href={safeExternalUrl(lyrics.geniusUrl)}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="inline-flex items-center gap-1 text-zinc-300 hover:text-white whitespace-nowrap shrink-0"
             >
               <span>Genius</span>
@@ -301,9 +317,9 @@ export function LyricsView({
 
       {/* Sync mismatch / version note banner */}
       {lyrics.syncNote && (
-        <div className="mb-2.5 shrink-0 rounded-lg border border-[#F0C946]/28 bg-[#F0C946]/10 p-2.5 text-[11px] leading-relaxed text-zinc-200">
+        <div className="mb-2.5 shrink-0 rounded-lg border border-[#EE8AAE]/28 bg-[#EE8AAE]/10 p-2.5 text-[11px] leading-relaxed text-zinc-200">
           <div className="flex items-start gap-2">
-            <AlertCircle size={13} className="mt-0.5 shrink-0 text-[#F5D45F]" />
+            <AlertCircle size={13} className="mt-0.5 shrink-0 text-[#F9B4CB]" />
             <div className="min-w-0 flex-1">
               <p>{lyrics.syncNote}</p>
               <div className="mt-1.5 flex flex-wrap items-center gap-3">
@@ -311,7 +327,7 @@ export function LyricsView({
                   <button
                     type="button"
                     onClick={onSwitchToAudio}
-                    className="inline-flex items-center gap-1 font-semibold text-[#F5D45F] hover:underline"
+                    className="inline-flex items-center gap-1 font-semibold text-[#F9B4CB] hover:underline"
                   >
                     <Disc3 size={11} />
                     <span>Switch to Official Audio</span>
@@ -335,12 +351,12 @@ export function LyricsView({
       {/* Manual Sync Offset Bar */}
       {lyrics.synced && (offsetOpen || lyrics.durationMismatch) && !forcePlain && (
         <div className="soundline-surface-soft mb-2.5 flex shrink-0 items-center justify-between gap-1 rounded-lg px-2 py-1.5 text-[11px]">
-          <span className="text-[#8B95AC]">Timing</span>
+          <span className="text-[#C2A6AB]">Timing</span>
           <div className="flex items-center gap-1 font-mono tabular-nums">
             <button
               type="button"
               onClick={() => applyOffsetDelta(-2)}
-              className="rounded px-1.5 py-0.5 text-[#C3CADB] hover:bg-[#F0C946]/12 hover:text-[#F4F6FB]"
+              className="rounded px-1.5 py-0.5 text-[#C3CADB] hover:bg-[#EE8AAE]/12 hover:text-[#F4F6FB]"
             >
               -2s
             </button>
@@ -355,7 +371,7 @@ export function LyricsView({
               type="button"
               onClick={() => applyOffsetDelta('reset')}
               className={`rounded px-1.5 py-0.5 ${
-                syncOffset !== 0 ? 'bg-[#F0C946]/18 text-[#F5D45F]' : 'text-zinc-400'
+                syncOffset !== 0 ? 'bg-[#EE8AAE]/18 text-[#F9B4CB]' : 'text-zinc-400'
               }`}
               title="Reset timing offset to 0s"
             >
@@ -410,8 +426,8 @@ export function LyricsView({
                     isActive
                       ? 'soundline-active-row font-bold text-[#F3DE84]'
                       : isPast
-                        ? 'font-medium text-[#8B95AC]/70 hover:text-[#EDF0F7]'
-                        : 'font-medium text-[#5E687E] hover:text-[#EDF0F7]'
+                        ? 'font-medium text-[#C2A6AB]/70 hover:text-[#FBF0F2]'
+                        : 'font-medium text-[#5E687E] hover:text-[#FBF0F2]'
                   }`}
                 >
                   {line.text}
@@ -421,7 +437,7 @@ export function LyricsView({
           </div>
         ) : (
           <div
-            className={`whitespace-pre-wrap py-3 leading-relaxed text-[#DCE2EE] ${
+            className={`whitespace-pre-wrap py-3 leading-relaxed text-[#F2DFE2] ${
               compact ? 'text-[14px]' : 'text-lg'
             }`}
           >

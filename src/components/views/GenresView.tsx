@@ -147,25 +147,25 @@ export function GenresView({
   return (
     <div className="animate-view-enter space-y-7 pb-12 pt-1">
       {/* Studio banner */}
-      <section className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0A0A0D]">
+      <section className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#231714]">
         <img
           src={HERO_IMAGE}
-          alt="CANTO sonic horizon"
+          alt="SWINESONG sonic horizon"
           referrerPolicy="no-referrer"
           className="h-40 w-full object-cover opacity-55 sm:h-48"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-[#050507] via-[#050507]/82 to-[#050507]/25"
+          className="absolute inset-0 bg-gradient-to-r from-[#1A110E] via-[#1A110E]/82 to-[#1A110E]/25"
         />
         <div className="absolute inset-0 flex flex-col justify-end p-6 sm:p-8">
-          <p className="text-[11px] font-semibold tracking-[0.16em] text-[#FFD400] uppercase">
+          <p className="text-[11px] font-semibold tracking-[0.16em] text-[#F28FB0] uppercase">
             Genres
           </p>
-          <h1 className="mt-1.5 font-display text-3xl font-bold tracking-tight text-[#FAFAFA] sm:text-4xl">
+          <h1 className="mt-1.5 font-display text-3xl font-bold tracking-tight text-[#FBF0F2] sm:text-4xl">
             Browse by genre
           </h1>
-          <p className="mt-1.5 max-w-xl text-sm text-[#9BA3B8]">
+          <p className="mt-1.5 max-w-xl text-sm text-[#CDB3B8]">
             Pick a genre below—like Rap, K-Pop, Pop, Rock, or Jazz—to jump straight into real albums, songs, and artists.
           </p>
         </div>
@@ -189,14 +189,14 @@ export function GenresView({
                 }
               }}
               placeholder="Filter genres or subgenres..."
-              className="h-9 w-full rounded-xl border border-white/[0.08] bg-[#0C0C10] pr-3 pl-9 text-xs text-[#FAFAFA] placeholder-[#667085] transition-colors focus:border-[#FFD400]/55 focus:outline-none"
+              className="h-9 w-full rounded-xl border border-white/[0.08] bg-[#0C0C10] pr-3 pl-9 text-xs text-[#FBF0F2] placeholder-[#667085] transition-colors focus:border-[#F28FB0]/55 focus:outline-none"
             />
           </div>
           {selectedGenreId !== 'all' && (
             <button
               type="button"
               onClick={() => onOpenGenre(selectedGenreId)}
-              className="inline-flex w-fit items-center gap-1.5 text-xs font-medium text-[#FFD400] hover:text-[#FFE44D]"
+              className="inline-flex w-fit items-center gap-1.5 text-xs font-medium text-[#F28FB0] hover:text-[#FFA6C4]"
             >
               <span>Open full {selectedDetail?.name || selectedGenreId} page</span>
               <ArrowRight size={13} />
@@ -210,8 +210,8 @@ export function GenresView({
             onClick={() => setSelectedGenreId('all')}
             className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
               selectedGenreId === 'all'
-                ? 'bg-[#FFD400]/16 text-[#FFE44D]'
-                : 'text-[#8B95AC] hover:bg-white/[0.05] hover:text-[#FAFAFA]'
+                ? 'bg-[#F28FB0]/16 text-[#FFA6C4]'
+                : 'text-[#C2A6AB] hover:bg-white/[0.05] hover:text-[#FBF0F2]'
             }`}
           >
             All Genres
@@ -225,8 +225,8 @@ export function GenresView({
                 onClick={() => setSelectedGenreId(genre.id)}
                 className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
                   active
-                    ? 'bg-[#FFD400]/16 text-[#FFE44D]'
-                    : 'text-[#8B95AC] hover:bg-white/[0.05] hover:text-[#FAFAFA]'
+                    ? 'bg-[#F28FB0]/16 text-[#FFA6C4]'
+                    : 'text-[#C2A6AB] hover:bg-white/[0.05] hover:text-[#FBF0F2]'
                 }`}
               >
                 {genre.name}
@@ -239,17 +239,17 @@ export function GenresView({
       {/* Selected Genre Inline Content (Albums, Songs, Artists) */}
       {selectedGenreId !== 'all' ? (
         detailLoading ? (
-          <div className="flex items-center justify-center gap-2.5 py-20 text-sm text-[#9BA3B8]">
-            <Loader2 size={18} className="animate-spin text-[#FFD400]" />
+          <div className="flex items-center justify-center gap-2.5 py-20 text-sm text-[#CDB3B8]">
+            <Loader2 size={18} className="animate-spin text-[#F28FB0]" />
             <span>Loading albums and songs...</span>
           </div>
         ) : !selectedDetail || (selectedDetail.albums.length === 0 && selectedDetail.tracks.length === 0) ? (
           <div className="rounded-2xl border border-white/[0.08] bg-[#0C0C10] p-10 text-center">
-            <p className="text-sm font-medium text-[#FAFAFA]">Could not load tracks for this genre right now.</p>
+            <p className="text-sm font-medium text-[#FBF0F2]">Could not load tracks for this genre right now.</p>
             <button
               type="button"
               onClick={() => onOpenGenre(selectedGenreId)}
-              className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-[#FFD400] hover:text-[#FFE44D]"
+              className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-[#F28FB0] hover:text-[#FFA6C4]"
             >
               <span>Try full genre page</span>
               <ArrowRight size={13} />
@@ -260,10 +260,10 @@ export function GenresView({
             {/* Compact header actions */}
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <h2 className="font-display text-2xl font-bold tracking-tight text-[#FAFAFA] sm:text-3xl">
+                <h2 className="font-display text-2xl font-bold tracking-tight text-[#FBF0F2] sm:text-3xl">
                   {selectedDetail.name}
                 </h2>
-                <p className="mt-1 text-xs text-[#8B95AC]">
+                <p className="mt-1 text-xs text-[#C2A6AB]">
                   {selectedDetail.albums.length + selectedDetail.nicheAlbums.length} albums · {selectedDetail.tracks.length} tracks
                 </p>
               </div>
@@ -280,7 +280,7 @@ export function GenresView({
                   <button
                     type="button"
                     onClick={() => onPlaySong(selectedDetail.tracks[0], selectedDetail.tracks, true)}
-                    className="inline-flex h-9 items-center gap-2 rounded-full border border-white/[0.12] bg-white/[0.04] px-4 text-xs font-medium text-[#FAFAFA] transition-colors hover:border-[#FFD400]/40 hover:bg-white/[0.08]"
+                    className="inline-flex h-9 items-center gap-2 rounded-full border border-white/[0.12] bg-white/[0.04] px-4 text-xs font-medium text-[#FBF0F2] transition-colors hover:border-[#F28FB0]/40 hover:bg-white/[0.08]"
                   >
                     <Shuffle size={13} />
                     <span>Shuffle</span>
@@ -292,7 +292,7 @@ export function GenresView({
             {/* Albums */}
             {(selectedDetail.albums.length > 0 || selectedDetail.nicheAlbums.length > 0) && (
               <section className="space-y-3.5">
-                <h3 className="font-display text-lg font-bold text-[#FAFAFA]">
+                <h3 className="font-display text-lg font-bold text-[#FBF0F2]">
                   {selectedDetail.name} albums
                 </h3>
                 <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
@@ -316,10 +316,10 @@ export function GenresView({
                           iconSize={26}
                         />
                       </div>
-                      <p className="mt-2.5 truncate text-sm font-semibold text-[#FAFAFA]">
+                      <p className="mt-2.5 truncate text-sm font-semibold text-[#FBF0F2]">
                         {album.title}
                       </p>
-                      <p className="mt-0.5 truncate text-xs text-[#8B95AC]">
+                      <p className="mt-0.5 truncate text-xs text-[#C2A6AB]">
                         {album.artist}
                         {album.year ? ` · ${album.year}` : ''}
                       </p>
@@ -332,10 +332,10 @@ export function GenresView({
             {/* Key Tracks */}
             {selectedDetail.tracks.length > 0 && (
               <section className="space-y-3">
-                <h3 className="font-display text-lg font-bold text-[#FAFAFA]">
+                <h3 className="font-display text-lg font-bold text-[#FBF0F2]">
                   Popular {selectedDetail.name} songs
                 </h3>
-                <div className="divide-y divide-white/[0.05] overflow-hidden rounded-2xl border border-white/[0.07] bg-[#0A0A0D]/75">
+                <div className="divide-y divide-white/[0.05] overflow-hidden rounded-2xl border border-white/[0.07] bg-[#231714]/75">
                   {selectedDetail.tracks.slice(0, 12).map((song, idx) => (
                     <button
                       key={`${song.id}-${idx}`}
@@ -347,7 +347,7 @@ export function GenresView({
                       }
                       className="group flex w-full items-center gap-3.5 px-4 py-2.5 text-left transition-colors hover:bg-white/[0.04]"
                     >
-                      <span className="w-5 shrink-0 text-right font-mono text-xs text-[#667085] tabular-nums group-hover:text-[#FFD400]">
+                      <span className="w-5 shrink-0 text-right font-mono text-xs text-[#667085] tabular-nums group-hover:text-[#F28FB0]">
                         {idx + 1}
                       </span>
                       <ArtworkImage
@@ -357,10 +357,10 @@ export function GenresView({
                         iconSize={14}
                       />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-[#FAFAFA] group-hover:text-[#FFE44D]">
+                        <p className="truncate text-sm font-medium text-[#FBF0F2] group-hover:text-[#FFA6C4]">
                           {song.title}
                         </p>
-                        <p className="truncate text-xs text-[#8B95AC]">
+                        <p className="truncate text-xs text-[#C2A6AB]">
                           {song.artist}
                           {song.album ? ` · ${song.album}` : ''}
                         </p>
@@ -377,7 +377,7 @@ export function GenresView({
             {/* Key Artists */}
             {selectedDetail.artists.length > 0 && (
               <section className="space-y-3.5">
-                <h3 className="font-display text-lg font-bold text-[#FAFAFA]">
+                <h3 className="font-display text-lg font-bold text-[#FBF0F2]">
                   {selectedDetail.name} artists
                 </h3>
                 <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
@@ -404,11 +404,11 @@ export function GenresView({
                           className="h-24 w-24 rounded-full border border-white/[0.08] transition-transform duration-300 group-hover:scale-[1.04]"
                           iconSize={24}
                         />
-                        <p className="mt-2.5 w-full truncate text-xs font-semibold text-[#FAFAFA]">
+                        <p className="mt-2.5 w-full truncate text-xs font-semibold text-[#FBF0F2]">
                           {artist.name}
                         </p>
                         {listenersText && (
-                          <p className="mt-0.5 w-full truncate text-[10.5px] text-[#7A849A] tabular-nums">
+                          <p className="mt-0.5 w-full truncate text-[10.5px] text-[#AB8E93] tabular-nums">
                             {listenersText}
                           </p>
                         )}
@@ -421,21 +421,21 @@ export function GenresView({
           </div>
         )
       ) : loading ? (
-        <div className="flex items-center justify-center gap-2.5 py-20 text-sm text-[#9BA3B8]">
-          <Loader2 size={18} className="animate-spin text-[#FFD400]" />
+        <div className="flex items-center justify-center gap-2.5 py-20 text-sm text-[#CDB3B8]">
+          <Loader2 size={18} className="animate-spin text-[#F28FB0]" />
           <span>Assembling genre collections...</span>
         </div>
       ) : error ? (
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0C0C10] p-8 text-center text-sm text-[#9BA3B8]">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#0C0C10] p-8 text-center text-sm text-[#CDB3B8]">
           {error}
         </div>
       ) : filtered.length === 0 ? (
         <div className="rounded-2xl border border-white/[0.08] bg-[#0C0C10] p-10 text-center">
-          <p className="text-sm font-medium text-[#FAFAFA]">No genres match that search.</p>
+          <p className="text-sm font-medium text-[#FBF0F2]">No genres match that search.</p>
           <button
             type="button"
             onClick={() => onSearchMood(filterText.trim())}
-            className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-[#FFD400] hover:text-[#FFE44D]"
+            className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-[#F28FB0] hover:text-[#FFA6C4]"
           >
             <span>Search catalog instead</span>
             <ArrowRight size={13} />
@@ -455,7 +455,7 @@ export function GenresView({
                 {/* 2x2 real album mosaic */}
                 <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-white/[0.07] bg-[#0C0F17]">
                   {covers.length >= 4 ? (
-                    <div className="grid h-full w-full grid-cols-2 grid-rows-2 gap-px bg-[#050507]">
+                    <div className="grid h-full w-full grid-cols-2 grid-rows-2 gap-px bg-[#1A110E]">
                       {covers.map((url, idx) => (
                         <ArtworkImage
                           key={`${genre.id}-${idx}`}
@@ -491,18 +491,18 @@ export function GenresView({
                     }}
                   />
                   <div className="absolute right-3 bottom-3 left-3 flex items-end justify-between gap-2">
-                    <h2 className="font-display text-xl font-bold leading-tight tracking-tight text-[#FAFAFA]">
+                    <h2 className="font-display text-xl font-bold leading-tight tracking-tight text-[#FBF0F2]">
                       {genre.name}
                     </h2>
                     <ArrowRight
                       size={16}
-                      className="shrink-0 text-[#FFD400] opacity-75 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:opacity-100"
+                      className="shrink-0 text-[#F28FB0] opacity-75 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:opacity-100"
                     />
                   </div>
                 </div>
 
                 <div className="mt-3 px-0.5">
-                  <p className="truncate text-xs text-[#8B95AC]">
+                  <p className="truncate text-xs text-[#C2A6AB]">
                     {genre.subgenres.slice(0, 3).join(' · ')}
                   </p>
                 </div>

@@ -13,6 +13,7 @@ import {
 import { formatTotalDuration } from '../../lib/youtube';
 import type { Playlist, Track } from '../../types';
 import { ArtworkImage } from '../ArtworkImage';
+import { PigButtonEars } from '../PigDecorations';
 import { TrackTable } from '../TrackTable';
 
 type SortKey = 'default' | 'title' | 'artist' | 'duration';
@@ -164,8 +165,9 @@ export function PlaylistView({
                 onPlayTrack(visibleTracks[0], visibleTracks, contextId);
             }}
             aria-label={isContextPlaying ? `Pause ${title}` : `Play ${title}`}
-            className="soundline-play-btn flex h-12 w-12 items-center justify-center rounded-full"
+            className="group/pig soundline-play-btn relative flex h-12 w-12 items-center justify-center rounded-full"
           >
+            <PigButtonEars className="-top-[5px] w-[34px]" />
             {isContextPlaying ? (
               <Pause size={21} className="fill-current" />
             ) : (
@@ -247,7 +249,7 @@ export function PlaylistView({
                 onChange={(e) => setFilterQuery(e.target.value)}
                 placeholder="Filter tracks..."
                 aria-label="Filter tracks"
-                className="h-9 w-full rounded-lg border border-[#FFD400]/14 bg-[#181610] pr-3 pl-8 text-xs text-[#FAFAFA] placeholder-[#5E687E] focus:border-[#FFD400]/60 focus:outline-none"
+                className="h-9 w-full rounded-lg border border-[#F28FB0]/14 bg-[#181610] pr-3 pl-8 text-xs text-[#FBF0F2] placeholder-[#5E687E] focus:border-[#F28FB0]/60 focus:outline-none"
               />
             </div>
 
@@ -255,7 +257,7 @@ export function PlaylistView({
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as SortKey)}
               aria-label="Sort tracks"
-              className="h-9 rounded-lg border border-[#FFD400]/14 bg-[#181610] px-2.5 text-xs text-[#EAE3CE] focus:border-[#FFD400]/60 focus:outline-none"
+              className="h-9 rounded-lg border border-[#F28FB0]/14 bg-[#181610] px-2.5 text-xs text-[#EAE3CE] focus:border-[#F28FB0]/60 focus:outline-none"
             >
               <option value="default">Custom order</option>
               <option value="title">Title</option>
@@ -269,8 +271,8 @@ export function PlaylistView({
       {/* Track table or empty state */}
       {tracks.length === 0 ? (
         <div className="soundline-surface-soft rounded-2xl p-12 text-center">
-          <p className="text-base font-semibold text-[#FAFAFA]">No tracks here yet</p>
-          <p className="mt-1.5 text-sm text-[#8B95AC]">
+          <p className="text-base font-semibold text-[#FBF0F2]">No tracks here yet</p>
+          <p className="mt-1.5 text-sm text-[#C2A6AB]">
             {mode === 'liked'
               ? 'Click the heart icon on any track to save it to your Liked Songs.'
               : 'Import a YouTube URL or search for songs to fill this playlist.'}

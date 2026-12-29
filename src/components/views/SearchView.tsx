@@ -13,6 +13,7 @@ import {
   Users,
 } from 'lucide-react';
 import { formatEditionMeta, formatReleaseLabelShort } from '../../lib/release';
+import { safeExternalUrl } from '../../lib/safeUrl';
 import { formatDuration } from '../../lib/youtube';
 import type {
   ArtistSearchResult,
@@ -227,7 +228,7 @@ export function SearchView({
 
     return (
       <section>
-        <div className="relative overflow-hidden rounded-2xl border border-[#FFD400]/18 bg-gradient-to-br from-[#161B2B] via-[#0F131E] to-[#0A0A0D] p-5 shadow-[0_14px_34px_rgba(0,0,0,0.34)] sm:p-6">
+        <div className="relative overflow-hidden rounded-2xl border border-[#F28FB0]/18 bg-gradient-to-br from-[#161B2B] via-[#0F131E] to-[#231714] p-5 shadow-[0_14px_34px_rgba(0,0,0,0.34)] sm:p-6">
           {artist.imageUrl && (
             <img
               src={artist.imageUrl}
@@ -243,7 +244,7 @@ export function SearchView({
               <button
                 type="button"
                 onClick={() => onOpenArtist(artist)}
-                className="group/img h-20 w-20 shrink-0 overflow-hidden rounded-full border border-[#FFD400]/28 bg-[#1E1B13] shadow-xl sm:h-24 sm:w-24"
+                className="group/img h-20 w-20 shrink-0 overflow-hidden rounded-full border border-[#F28FB0]/28 bg-[#1E1B13] shadow-xl sm:h-24 sm:w-24"
                 aria-label={`Open ${artist.name} artist page`}
               >
                 {artist.imageUrl ? (
@@ -254,19 +255,19 @@ export function SearchView({
                     className="h-full w-full object-cover transition-transform duration-300 group-hover/img:scale-105"
                   />
                 ) : (
-                  <div className="flex h-full w-full items-center justify-center text-[#7A849A]">
+                  <div className="flex h-full w-full items-center justify-center text-[#AB8E93]">
                     <Users size={30} />
                   </div>
                 )}
               </button>
 
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-medium tracking-wide text-[#FFE44D]">{meta}</p>
+                <p className="text-xs font-medium tracking-wide text-[#FFA6C4]">{meta}</p>
                 <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
                   <button
                     type="button"
                     onClick={() => onOpenArtist(artist)}
-                    className="text-left font-display text-2xl font-bold tracking-tight text-[#FAFAFA] transition-colors hover:text-[#FFE44D] sm:text-3xl"
+                    className="text-left font-display text-2xl font-bold tracking-tight text-[#FBF0F2] transition-colors hover:text-[#FFA6C4] sm:text-3xl"
                   >
                     {artist.name}
                   </button>
@@ -277,7 +278,7 @@ export function SearchView({
                     {artist.bio}
                   </p>
                 ) : (
-                  <p className="mt-1.5 text-xs text-[#8B95AC]">
+                  <p className="mt-1.5 text-xs text-[#C2A6AB]">
                     Explore popular songs, studio albums, EPs, singles, and music videos.
                   </p>
                 )}
@@ -291,12 +292,12 @@ export function SearchView({
                     <span>Open artist page</span>
                     <ChevronRight size={14} />
                   </button>
-                  {artist.bioSource && (
+                  {safeExternalUrl(artist.bioSource) && (
                     <a
-                      href={artist.bioSource}
+                      href={safeExternalUrl(artist.bioSource)}
                       target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-[11px] font-medium text-[#7A849A] transition-colors hover:text-[#FFE44D]"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[11px] font-medium text-[#AB8E93] transition-colors hover:text-[#FFA6C4]"
                     >
                       <span>Wikipedia</span>
                       <ExternalLink size={10} />
@@ -307,8 +308,8 @@ export function SearchView({
             </div>
 
             {previewSongs.length > 0 && (
-              <div className="w-full shrink-0 border-t border-[#FFD400]/12 pt-3 lg:w-72 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-5">
-                <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#8B95AC]">
+              <div className="w-full shrink-0 border-t border-[#F28FB0]/12 pt-3 lg:w-72 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-5">
+                <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#C2A6AB]">
                   Popular songs
                 </p>
                 <div className="space-y-0.5">
@@ -317,7 +318,7 @@ export function SearchView({
                       key={s.id}
                       type="button"
                       onClick={() => onPlaySearchSong(s)}
-                      className="group/song flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-[#FFD400]/10"
+                      className="group/song flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-[#F28FB0]/10"
                     >
                       <ArtworkImage
                         src={s.artworkUrl}
@@ -326,16 +327,16 @@ export function SearchView({
                         iconSize={13}
                       />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-xs font-medium text-[#EDF0F7] group-hover/song:text-[#FFE44D]">
+                        <p className="truncate text-xs font-medium text-[#FBF0F2] group-hover/song:text-[#FFA6C4]">
                           {s.title}
                         </p>
-                        <p className="truncate text-[10px] text-[#7A849A]">
+                        <p className="truncate text-[10px] text-[#AB8E93]">
                           {s.album || s.artist}
                         </p>
                       </div>
                       <Play
                         size={12}
-                        className="shrink-0 fill-current text-[#FFD400] opacity-0 transition-opacity group-hover/song:opacity-100"
+                        className="shrink-0 fill-current text-[#F28FB0] opacity-0 transition-opacity group-hover/song:opacity-100"
                       />
                     </button>
                   ))}
@@ -353,9 +354,9 @@ export function SearchView({
     return (
       <section>
         <div className="mb-3 flex items-center gap-2">
-          <Users size={17} className="text-[#FFD400]" aria-hidden="true" />
-          <h2 className="text-lg font-bold text-[#FAFAFA]">
-            {heading} <span className="text-sm font-normal text-[#6E788E]">({items.length})</span>
+          <Users size={17} className="text-[#F28FB0]" aria-hidden="true" />
+          <h2 className="text-lg font-bold text-[#FBF0F2]">
+            {heading} <span className="text-sm font-normal text-[#9C8085]">({items.length})</span>
           </h2>
         </div>
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
@@ -366,7 +367,7 @@ export function SearchView({
               onClick={() => onOpenArtist(artist)}
               className="soundline-card group flex flex-col items-center rounded-xl p-4 text-center"
             >
-              <div className="mb-3 h-24 w-24 overflow-hidden rounded-full border border-[#FFD400]/14 bg-[#121217] sm:h-28 sm:w-28">
+              <div className="mb-3 h-24 w-24 overflow-hidden rounded-full border border-[#F28FB0]/14 bg-[#2C1D18] sm:h-28 sm:w-28">
                 {artist.imageUrl ? (
                   <img
                     src={artist.imageUrl}
@@ -375,15 +376,15 @@ export function SearchView({
                     className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                   />
                 ) : (
-                  <div className="flex h-full w-full items-center justify-center text-[#6E788E]">
+                  <div className="flex h-full w-full items-center justify-center text-[#9C8085]">
                     <Users size={26} />
                   </div>
                 )}
               </div>
-              <p className="w-full truncate text-sm font-semibold text-[#EDF0F7] group-hover:text-[#FFE44D]">
+              <p className="w-full truncate text-sm font-semibold text-[#FBF0F2] group-hover:text-[#FFA6C4]">
                 {artist.name}
               </p>
-              <p className="mt-0.5 w-full truncate text-[11px] text-[#7A849A]">
+              <p className="mt-0.5 w-full truncate text-[11px] text-[#AB8E93]">
                 {[formatArtistPopularity(artist) || 'Artist', artist.genre]
                   .filter(Boolean)
                   .join(' · ')}
@@ -400,9 +401,9 @@ export function SearchView({
     return (
       <section>
         <div className="mb-3 flex items-center gap-2">
-          <Disc3 size={17} className="text-[#FFD400]" aria-hidden="true" />
-          <h2 className="text-lg font-bold text-[#FAFAFA]">
-            {heading} <span className="text-sm font-normal text-[#6E788E]">({items.length})</span>
+          <Disc3 size={17} className="text-[#F28FB0]" aria-hidden="true" />
+          <h2 className="text-lg font-bold text-[#FBF0F2]">
+            {heading} <span className="text-sm font-normal text-[#9C8085]">({items.length})</span>
           </h2>
         </div>
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
@@ -416,14 +417,14 @@ export function SearchView({
               <ArtworkImage
                 src={alb.artworkUrl}
                 alt={alb.title}
-                className="mb-2.5 aspect-square w-full rounded-lg border border-[#FFD400]/10 shadow-md"
+                className="mb-2.5 aspect-square w-full rounded-lg border border-[#F28FB0]/10 shadow-md"
                 iconSize={22}
               />
-              <p className="truncate text-sm font-semibold text-[#EDF0F7] group-hover:text-[#FFE44D]">
+              <p className="truncate text-sm font-semibold text-[#FBF0F2] group-hover:text-[#FFA6C4]">
                 {alb.title}
               </p>
-              <p className="mt-0.5 truncate text-xs text-[#9BA3B8]">{alb.artist}</p>
-              <p className="mt-0.5 truncate text-[11px] text-[#6E788E] tabular-nums">
+              <p className="mt-0.5 truncate text-xs text-[#CDB3B8]">{alb.artist}</p>
+              <p className="mt-0.5 truncate text-[11px] text-[#9C8085] tabular-nums">
                 {[
                   formatReleaseLabelShort(alb.releaseType),
                   alb.year,
@@ -445,9 +446,9 @@ export function SearchView({
       key={song.id}
       type="button"
       onClick={() => onPlaySearchSong(song)}
-      className="group flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-[#FFD400]/[0.07] sm:gap-4"
+      className="group flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-[#F28FB0]/[0.07] sm:gap-4"
     >
-      <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-md border border-[#FFD400]/10 bg-[#121217]">
+      <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-md border border-[#F28FB0]/10 bg-[#2C1D18]">
         <ArtworkImage
           src={song.artworkUrl}
           alt={song.title}
@@ -455,21 +456,21 @@ export function SearchView({
           iconSize={16}
         />
         <span className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 transition-opacity group-hover:opacity-100">
-          <Play size={16} className="translate-x-[1px] fill-[#FAFAFA] text-[#FAFAFA]" />
+          <Play size={16} className="translate-x-[1px] fill-[#FBF0F2] text-[#FBF0F2]" />
         </span>
       </div>
 
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium text-[#EDF0F7] group-hover:text-[#FFE44D]">
+        <p className="truncate text-sm font-medium text-[#FBF0F2] group-hover:text-[#FFA6C4]">
           {song.title}
         </p>
-        <p className="truncate text-xs text-[#8B95AC]">
+        <p className="truncate text-xs text-[#C2A6AB]">
           {song.artist}
           {song.album ? ` · ${song.album}` : ''}
         </p>
       </div>
 
-      <span className="hidden shrink-0 font-mono text-xs text-[#7A849A] tabular-nums sm:block">
+      <span className="hidden shrink-0 font-mono text-xs text-[#AB8E93] tabular-nums sm:block">
         {formatDuration(song.durationSeconds)}
       </span>
     </button>
@@ -496,10 +497,10 @@ export function SearchView({
           }
         }}
         className={`group flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 transition-colors sm:gap-4 ${
-          isCurrent ? 'soundline-active-row' : 'hover:bg-[#FFD400]/[0.07]'
+          isCurrent ? 'soundline-active-row' : 'hover:bg-[#F28FB0]/[0.07]'
         }`}
       >
-        <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-md border border-[#FFD400]/10 bg-[#121217]">
+        <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-md border border-[#F28FB0]/10 bg-[#2C1D18]">
           <ArtworkImage
             src={item.artworkUrl || item.thumbnailUrl}
             alt={item.title}
@@ -508,9 +509,9 @@ export function SearchView({
           />
           <span className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 transition-opacity group-hover:opacity-100">
             {isCurrent && isPlaying ? (
-              <Pause size={16} className="fill-[#FAFAFA] text-[#FAFAFA]" />
+              <Pause size={16} className="fill-[#FBF0F2] text-[#FBF0F2]" />
             ) : (
-              <Play size={16} className="translate-x-[1px] fill-[#FAFAFA] text-[#FAFAFA]" />
+              <Play size={16} className="translate-x-[1px] fill-[#FBF0F2] text-[#FBF0F2]" />
             )}
           </span>
         </div>
@@ -518,19 +519,19 @@ export function SearchView({
         <div className="min-w-0 flex-1">
           <p
             className={`truncate text-sm font-medium ${
-              isCurrent ? 'text-[#FFE44D]' : 'text-[#EDF0F7] group-hover:text-[#FAFAFA]'
+              isCurrent ? 'text-[#FFA6C4]' : 'text-[#FBF0F2] group-hover:text-[#FBF0F2]'
             }`}
           >
             {item.title}
           </p>
-          <p className="truncate text-xs text-[#8B95AC]">
+          <p className="truncate text-xs text-[#C2A6AB]">
             {[item.artist, item.versionLabel || item.album].filter(Boolean).join(' · ')}
           </p>
         </div>
 
         <span
           className={`hidden font-mono text-xs tabular-nums sm:block ${
-            item.isLive ? 'text-[#FFD400]' : 'text-[#7A849A]'
+            item.isLive ? 'text-[#F28FB0]' : 'text-[#AB8E93]'
           }`}
         >
           {formatDuration(item.durationSeconds, item.isLive)}
@@ -546,7 +547,7 @@ export function SearchView({
             disabled={Boolean(savedTrack)}
             className={`inline-flex h-8 items-center gap-1 rounded-lg px-3 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
               savedTrack
-                ? 'bg-[#FFD400]/10 text-[#FFE44D] cursor-default'
+                ? 'bg-[#F28FB0]/10 text-[#FFA6C4] cursor-default'
                 : 'soundline-transport-btn text-[#EAE3CE]'
             }`}
           >
@@ -594,15 +595,15 @@ export function SearchView({
               <Play size={18} className="translate-x-[1px] fill-current" />
             </span>
           </span>
-          <span className="absolute right-2 bottom-2 rounded bg-[#050507]/85 px-1.5 py-0.5 font-mono text-[11px] text-[#FAFAFA] tabular-nums">
+          <span className="absolute right-2 bottom-2 rounded bg-[#1A110E]/85 px-1.5 py-0.5 font-mono text-[11px] text-[#FBF0F2] tabular-nums">
             {formatDuration(item.durationSeconds, item.isLive)}
           </span>
         </button>
 
-        <p className="line-clamp-2 text-sm font-medium leading-snug text-[#EDF0F7] group-hover:text-[#FFE44D]">
+        <p className="line-clamp-2 text-sm font-medium leading-snug text-[#FBF0F2] group-hover:text-[#FFA6C4]">
           {item.originalTitle || item.title}
         </p>
-        <p className="mt-1 truncate text-xs text-[#8B95AC]">
+        <p className="mt-1 truncate text-xs text-[#C2A6AB]">
           {[item.versionLabel || 'Music Video', item.channelName, item.viewsText]
             .filter(Boolean)
             .join(' · ')}
@@ -612,7 +613,7 @@ export function SearchView({
           <button
             type="button"
             onClick={() => onPlayYouTubeResult(item, 'video')}
-            className="soundline-transport-btn inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg text-xs font-medium text-[#EDF0F7]"
+            className="soundline-transport-btn inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg text-xs font-medium text-[#FBF0F2]"
           >
             <Film size={13} />
             <span>Watch video</span>
@@ -624,7 +625,7 @@ export function SearchView({
             title={savedTrack ? 'Saved in library' : 'Save to library'}
             className={`flex h-8 w-8 items-center justify-center rounded-lg ${
               savedTrack
-                ? 'bg-[#FFD400]/12 text-[#FFE44D]'
+                ? 'bg-[#F28FB0]/12 text-[#FFA6C4]'
                 : 'soundline-transport-btn text-[#B3BCCF]'
             }`}
           >
@@ -654,16 +655,16 @@ export function SearchView({
           <button
             type="button"
             onClick={() => onOpenGenre(hero.id)}
-            className="group relative flex w-full flex-col gap-5 overflow-hidden rounded-2xl border border-white/[0.1] bg-[#0A0A0D] p-5 text-left transition-all duration-200 hover:border-[#FFD400]/40 sm:flex-row sm:items-center sm:p-6"
+            className="group relative flex w-full flex-col gap-5 overflow-hidden rounded-2xl border border-white/[0.1] bg-[#231714] p-5 text-left transition-all duration-200 hover:border-[#F28FB0]/40 sm:flex-row sm:items-center sm:p-6"
           >
             <div
               aria-hidden="true"
               className="pointer-events-none absolute -top-20 -right-16 h-56 w-56 rounded-full opacity-20 blur-3xl"
               style={{ background: hero.accentColor }}
             />
-            <div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-xl border border-white/[0.1] bg-[#0A0A0D] shadow-xl sm:h-32 sm:w-32">
+            <div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-xl border border-white/[0.1] bg-[#231714] shadow-xl sm:h-32 sm:w-32">
               {hero.coverUrls.length >= 4 ? (
-                <div className="grid h-full w-full grid-cols-2 grid-rows-2 gap-px bg-[#050507]">
+                <div className="grid h-full w-full grid-cols-2 grid-rows-2 gap-px bg-[#1A110E]">
                   {hero.coverUrls.slice(0, 4).map((url, idx) => (
                     <ArtworkImage
                       key={`${hero.id}-sg-${idx}`}
@@ -686,20 +687,20 @@ export function SearchView({
               )}
             </div>
             <div className="relative min-w-0 flex-1 space-y-1.5">
-              <p className="text-[11px] font-semibold tracking-[0.16em] text-[#FFD400] uppercase">
+              <p className="text-[11px] font-semibold tracking-[0.16em] text-[#F28FB0] uppercase">
                 Genre Collection{hero.matchedTerm ? ` · ${hero.matchedTerm}` : ''}
               </p>
-              <h2 className="font-display text-2xl font-bold tracking-tight text-[#FAFAFA] group-hover:text-[#FFE44D] sm:text-3xl">
+              <h2 className="font-display text-2xl font-bold tracking-tight text-[#FBF0F2] group-hover:text-[#FFA6C4] sm:text-3xl">
                 {hero.name}
               </h2>
-              <p className="line-clamp-2 max-w-2xl text-xs leading-relaxed text-[#9BA3B8] sm:text-sm">
+              <p className="line-clamp-2 max-w-2xl text-xs leading-relaxed text-[#CDB3B8] sm:text-sm">
                 {hero.description}
               </p>
-              <p className="pt-1 text-xs text-[#7A849A]">
+              <p className="pt-1 text-xs text-[#AB8E93]">
                 {hero.subgenres.slice(0, 4).join(' · ')}
               </p>
             </div>
-            <span className="relative inline-flex shrink-0 items-center gap-1.5 self-start rounded-full border border-[#FFD400]/35 bg-[#FFD400]/12 px-4 py-2 text-xs font-semibold text-[#FFE44D] sm:self-center">
+            <span className="relative inline-flex shrink-0 items-center gap-1.5 self-start rounded-full border border-[#F28FB0]/35 bg-[#F28FB0]/12 px-4 py-2 text-xs font-semibold text-[#FFA6C4] sm:self-center">
               <span>Explore collection</span>
               <ChevronRight size={14} />
             </span>
@@ -723,12 +724,12 @@ export function SearchView({
                   iconSize={18}
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-display text-base font-bold text-[#FAFAFA] group-hover:text-[#FFE44D]">
+                  <p className="truncate font-display text-base font-bold text-[#FBF0F2] group-hover:text-[#FFA6C4]">
                     {g.name}
                   </p>
-                  <p className="truncate text-xs text-[#8B95AC]">{g.tagline}</p>
+                  <p className="truncate text-xs text-[#C2A6AB]">{g.tagline}</p>
                 </div>
-                <ChevronRight size={15} className="shrink-0 text-[#667085] group-hover:text-[#FFD400]" />
+                <ChevronRight size={15} className="shrink-0 text-[#667085] group-hover:text-[#F28FB0]" />
               </button>
             ))}
           </div>
@@ -742,22 +743,22 @@ export function SearchView({
       <section key="ranked-songs">
         <div className="mb-3 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Music size={17} className="text-[#FFD400]" aria-hidden="true" />
-            <h2 className="text-lg font-bold text-[#FAFAFA]">
-              Songs <span className="text-sm font-normal text-[#6E788E]">({rankedSongs.length})</span>
+            <Music size={17} className="text-[#F28FB0]" aria-hidden="true" />
+            <h2 className="text-lg font-bold text-[#FBF0F2]">
+              Songs <span className="text-sm font-normal text-[#9C8085]">({rankedSongs.length})</span>
             </h2>
           </div>
           {activeTab === 'all' && rankedSongs.length > 8 && (
             <button
               type="button"
               onClick={() => setActiveTab('songs')}
-              className="text-xs font-medium text-[#8B95AC] hover:text-[#FFE44D]"
+              className="text-xs font-medium text-[#C2A6AB] hover:text-[#FFA6C4]"
             >
               Show all ({rankedSongs.length})
             </button>
           )}
         </div>
-        <div className="divide-y divide-[#FFD400]/[0.06]">
+        <div className="divide-y divide-[#F28FB0]/[0.06]">
           {(activeTab === 'all' ? rankedSongs.slice(0, 8) : rankedSongs).map(renderRankedSongRow)}
         </div>
       </section>
@@ -765,13 +766,13 @@ export function SearchView({
       <section key="yt-songs">
         <div className="mb-3 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Music size={17} className="text-[#FFD400]" aria-hidden="true" />
-            <h2 className="text-lg font-bold text-[#FAFAFA]">
-              Songs <span className="text-sm font-normal text-[#6E788E]">({audioResults.length})</span>
+            <Music size={17} className="text-[#F28FB0]" aria-hidden="true" />
+            <h2 className="text-lg font-bold text-[#FBF0F2]">
+              Songs <span className="text-sm font-normal text-[#9C8085]">({audioResults.length})</span>
             </h2>
           </div>
         </div>
-        <div className="divide-y divide-[#FFD400]/[0.06]">
+        <div className="divide-y divide-[#F28FB0]/[0.06]">
           {(activeTab === 'all' ? audioResults.slice(0, 8) : audioResults).map(renderYtSongRow)}
         </div>
       </section>
@@ -781,16 +782,16 @@ export function SearchView({
     <section key="videos">
       <div className="mb-3 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Film size={17} className="text-[#FFD400]" aria-hidden="true" />
-          <h2 className="text-lg font-bold text-[#FAFAFA]">
-            Music Videos <span className="text-sm font-normal text-[#6E788E]">({videoResults.length})</span>
+          <Film size={17} className="text-[#F28FB0]" aria-hidden="true" />
+          <h2 className="text-lg font-bold text-[#FBF0F2]">
+            Music Videos <span className="text-sm font-normal text-[#9C8085]">({videoResults.length})</span>
           </h2>
         </div>
         {activeTab === 'all' && videoResults.length > 6 && (
           <button
             type="button"
             onClick={() => setActiveTab('videos')}
-            className="text-xs font-medium text-[#8B95AC] hover:text-[#FFE44D]"
+            className="text-xs font-medium text-[#C2A6AB] hover:text-[#FFA6C4]"
           >
             Show all ({videoResults.length})
           </button>
@@ -804,7 +805,7 @@ export function SearchView({
 
   const librarySection = matchingLibrary.length > 0 && (
     <section key="library">
-      <h2 className="mb-3 text-lg font-bold text-[#FAFAFA]">In your library</h2>
+      <h2 className="mb-3 text-lg font-bold text-[#FBF0F2]">In your library</h2>
       <TrackTable
         tracks={matchingLibrary}
         currentTrackId={currentTrackId}
@@ -823,10 +824,10 @@ export function SearchView({
     <div className="animate-view-enter space-y-7 pb-14 pt-1">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#FAFAFA] sm:text-3xl">
+          <h1 className="text-2xl font-bold tracking-tight text-[#FBF0F2] sm:text-3xl">
             {lastSearchedQuery ? `Results for “${lastSearchedQuery}”` : 'Search music'}
           </h1>
-          <p className="mt-1 text-xs text-[#8B95AC]">
+          <p className="mt-1 text-xs text-[#C2A6AB]">
             Artists, popular songs, studio albums, EPs, singles, and official music videos.
           </p>
         </div>
@@ -872,8 +873,8 @@ export function SearchView({
               onClick={() => setActiveTab(t.id)}
               className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 activeTab === t.id
-                  ? 'bg-[#FFD400]/14 text-[#FFE44D]'
-                  : 'text-[#8B95AC] hover:text-[#FAFAFA]'
+                  ? 'bg-[#F28FB0]/14 text-[#FFA6C4]'
+                  : 'text-[#C2A6AB] hover:text-[#FBF0F2]'
               }`}
             >
               {t.label}
@@ -883,21 +884,118 @@ export function SearchView({
       )}
 
       {loading && (
-        <div className="flex items-center gap-2.5 py-10 text-sm text-[#9BA3B8]">
-          <Loader2 size={17} className="animate-spin text-[#FFD400]" />
+        <div className="flex items-center gap-2.5 py-10 text-sm text-[#CDB3B8]">
+          <Loader2 size={17} className="animate-spin text-[#F28FB0]" />
           <span>Searching genres, artists, songs, albums, and music videos...</span>
         </div>
       )}
 
       {!loading && searchError && (
-        <div className="rounded-xl border border-[#FFD400]/28 bg-[#FFD400]/10 p-4 text-sm text-[#FAFAFA]">
+        <div className="rounded-xl border border-[#F28FB0]/28 bg-[#F28FB0]/10 p-4 text-sm text-[#FBF0F2]">
           {searchError}
         </div>
       )}
 
-      {/* ALL tab — intelligently ordered by queryIntent */}
+      {/* ALL tab — unified view showing Top Matches (artists + songs side by side) plus every category together */}
       {!loading && !searchError && activeTab === 'all' && (
         <>
+          {queryIntent !== 'genre' && (primaryArtist || rankedSongs.length > 0) && (
+            <section key="top-matches" className="space-y-3">
+              <h2 className="text-lg font-bold text-[#FBF0F2]">Top Matches</h2>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {rankedSongs[0] && (
+                  <button
+                    type="button"
+                    onClick={() => onPlaySearchSong(rankedSongs[0])}
+                    className="soundline-card group flex items-center gap-3.5 rounded-xl p-3.5 text-left"
+                  >
+                    <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg border border-white/[0.1] bg-[#2C1D18]">
+                      <ArtworkImage
+                        src={rankedSongs[0].artworkUrl}
+                        alt={rankedSongs[0].title}
+                        className="h-full w-full"
+                        iconSize={20}
+                      />
+                      <span className="absolute inset-0 flex items-center justify-center bg-black/45 opacity-0 transition-opacity group-hover:opacity-100">
+                        <Play size={18} className="translate-x-[1px] fill-[#F28FB0] text-[#F28FB0]" />
+                      </span>
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[10px] font-semibold tracking-wider text-[#F28FB0] uppercase">
+                        Song
+                      </p>
+                      <p className="truncate text-sm font-bold text-[#FBF0F2] group-hover:text-[#FFA6C4]">
+                        {rankedSongs[0].title}
+                      </p>
+                      <p className="truncate text-xs text-[#CDB3B8]">
+                        {rankedSongs[0].artist}
+                        {rankedSongs[0].album ? ` · ${rankedSongs[0].album}` : ''}
+                      </p>
+                    </div>
+                  </button>
+                )}
+
+                {primaryArtist && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenArtist(primaryArtist)}
+                    className="soundline-card group flex items-center gap-3.5 rounded-xl p-3.5 text-left"
+                  >
+                    <div className="h-14 w-14 shrink-0 overflow-hidden rounded-full border border-[#F28FB0]/28 bg-[#2C1D18]">
+                      {primaryArtist.imageUrl ? (
+                        <img
+                          src={primaryArtist.imageUrl}
+                          alt={primaryArtist.name}
+                          referrerPolicy="no-referrer"
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center text-[#AB8E93]">
+                          <Users size={22} />
+                        </div>
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[10px] font-semibold tracking-wider text-[#F28FB0] uppercase">
+                        Artist
+                      </p>
+                      <p className="truncate text-sm font-bold text-[#FBF0F2] group-hover:text-[#FFA6C4]">
+                        {primaryArtist.name}
+                      </p>
+                      <p className="truncate text-xs text-[#CDB3B8]">
+                        {formatArtistPopularity(primaryArtist) || primaryArtist.genre || 'View artist'}
+                      </p>
+                    </div>
+                  </button>
+                )}
+
+                {albums[0] && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenAlbum(albums[0])}
+                    className="soundline-card group flex items-center gap-3.5 rounded-xl p-3.5 text-left"
+                  >
+                    <ArtworkImage
+                      src={albums[0].artworkUrl}
+                      alt={albums[0].title}
+                      className="h-14 w-14 shrink-0 rounded-lg border border-white/[0.1]"
+                      iconSize={20}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[10px] font-semibold tracking-wider text-[#F28FB0] uppercase">
+                        {formatReleaseLabelShort(albums[0].releaseType)}
+                      </p>
+                      <p className="truncate text-sm font-bold text-[#FBF0F2] group-hover:text-[#FFA6C4]">
+                        {albums[0].title}
+                      </p>
+                      <p className="truncate text-xs text-[#CDB3B8]">{albums[0].artist}</p>
+                    </div>
+                  </button>
+                )}
+              </div>
+            </section>
+          )}
+
           {queryIntent === 'genre' ? (
             <>
               {renderGenresSection(matchedGenres, true)}
@@ -909,51 +1007,12 @@ export function SearchView({
               {videosSection}
               {librarySection}
             </>
-          ) : queryIntent === 'artist' ? (
-            <>
-              {matchedGenres.length > 0 && renderGenresSection(matchedGenres, false)}
-              {primaryArtist && renderPrimaryArtistHero(primaryArtist)}
-              {fullAlbums.length > 0 && renderAlbumGrid(fullAlbums.slice(0, 8), 'Studio Albums')}
-              {songsSection}
-              {epsAndSingles.length > 0 &&
-                renderAlbumGrid(epsAndSingles.slice(0, 12), 'EPs, Singles & Other Releases')}
-              {artists.length > 1 && renderArtistsGrid(artists.slice(1), 'More Artists')}
-              {videosSection}
-              {librarySection}
-            </>
-          ) : queryIntent === 'album' ? (
-            <>
-              {albums.length > 0 && renderAlbumGrid(albums.slice(0, 18), 'Albums, EPs & Singles')}
-              {matchedGenres.length > 0 && renderGenresSection(matchedGenres, false)}
-              {primaryArtist && renderPrimaryArtistHero(primaryArtist)}
-              {songsSection}
-              {videosSection}
-              {librarySection}
-            </>
-          ) : queryIntent === 'song' ? (
-            <>
-              {songsSection}
-              {matchedGenres.length > 0 && renderGenresSection(matchedGenres, false)}
-              {primaryArtist && artists.length > 0 && (
-                primaryArtist.bio
-                  ? renderPrimaryArtistHero(primaryArtist)
-                  : renderArtistsGrid(artists.slice(0, 6), 'Artists')
-              )}
-              {fullAlbums.length > 0 && renderAlbumGrid(fullAlbums.slice(0, 12), 'Studio Albums')}
-              {epsAndSingles.length > 0 &&
-                renderAlbumGrid(epsAndSingles.slice(0, 12), 'EPs, Singles & Other Releases')}
-              {videosSection}
-              {librarySection}
-            </>
           ) : (
             <>
               {matchedGenres.length > 0 && renderGenresSection(matchedGenres, false)}
-              {primaryArtist && artists.length > 0 && (
-                primaryArtist.bio
-                  ? renderPrimaryArtistHero(primaryArtist)
-                  : renderArtistsGrid(artists.slice(0, 6), 'Artists')
-              )}
               {songsSection}
+              {artists.length > 0 && renderArtistsGrid(artists.slice(0, 8), 'Artists')}
+              {primaryArtist && primaryArtist.bio && renderPrimaryArtistHero(primaryArtist)}
               {fullAlbums.length > 0 && renderAlbumGrid(fullAlbums.slice(0, 12), 'Studio Albums')}
               {epsAndSingles.length > 0 &&
                 renderAlbumGrid(epsAndSingles.slice(0, 12), 'EPs, Singles & Other Releases')}
@@ -967,13 +1026,13 @@ export function SearchView({
       {!loading && !searchError && activeTab === 'genres' && (
         matchedGenres.length > 0
           ? renderGenresSection(matchedGenres, true)
-          : <p className="py-8 text-sm text-[#8B95AC]">No genre collections matched this search.</p>
+          : <p className="py-8 text-sm text-[#C2A6AB]">No genre collections matched this search.</p>
       )}
 
       {!loading && !searchError && activeTab === 'artists' && (
         artists.length > 0
           ? renderArtistsGrid(artists, 'Artists')
-          : <p className="py-8 text-sm text-[#8B95AC]">No artists matched this search.</p>
+          : <p className="py-8 text-sm text-[#C2A6AB]">No artists matched this search.</p>
       )}
 
       {!loading && !searchError && activeTab === 'songs' && (
@@ -981,12 +1040,12 @@ export function SearchView({
           {rankedSongs.length > 0 && (
             <section>
               <div className="mb-3 flex items-center gap-2">
-                <Music size={17} className="text-[#FFD400]" aria-hidden="true" />
-                <h2 className="text-lg font-bold text-[#FAFAFA]">
-                  Songs <span className="text-sm font-normal text-[#6E788E]">({rankedSongs.length})</span>
+                <Music size={17} className="text-[#F28FB0]" aria-hidden="true" />
+                <h2 className="text-lg font-bold text-[#FBF0F2]">
+                  Songs <span className="text-sm font-normal text-[#9C8085]">({rankedSongs.length})</span>
                 </h2>
               </div>
-              <div className="divide-y divide-[#FFD400]/[0.06]">
+              <div className="divide-y divide-[#F28FB0]/[0.06]">
                 {rankedSongs.map(renderRankedSongRow)}
               </div>
             </section>
@@ -994,15 +1053,15 @@ export function SearchView({
           {audioResults.length > 0 && (
             <section>
               <h2 className="mb-3 text-base font-semibold text-[#C3CADB]">
-                Audio Uploads <span className="text-sm font-normal text-[#6E788E]">({audioResults.length})</span>
+                Audio Uploads <span className="text-sm font-normal text-[#9C8085]">({audioResults.length})</span>
               </h2>
-              <div className="divide-y divide-[#FFD400]/[0.06]">
+              <div className="divide-y divide-[#F28FB0]/[0.06]">
                 {audioResults.map(renderYtSongRow)}
               </div>
             </section>
           )}
           {rankedSongs.length === 0 && audioResults.length === 0 && (
-            <p className="py-8 text-sm text-[#6E788E]">No songs matched this search.</p>
+            <p className="py-8 text-sm text-[#9C8085]">No songs matched this search.</p>
           )}
         </div>
       )}
@@ -1010,25 +1069,25 @@ export function SearchView({
       {!loading && !searchError && activeTab === 'albums' && (
         fullAlbums.length > 0
           ? renderAlbumGrid(fullAlbums, 'Studio Albums')
-          : <p className="py-8 text-sm text-[#6E788E]">No studio albums matched this search.</p>
+          : <p className="py-8 text-sm text-[#9C8085]">No studio albums matched this search.</p>
       )}
 
       {!loading && !searchError && activeTab === 'eps-singles' && (
         epsAndSingles.length > 0
           ? renderAlbumGrid(epsAndSingles, 'EPs, Singles & Other Releases')
-          : <p className="py-8 text-sm text-[#6E788E]">No EPs, singles, or other releases matched this search.</p>
+          : <p className="py-8 text-sm text-[#9C8085]">No EPs, singles, or other releases matched this search.</p>
       )}
 
       {!loading && !searchError && activeTab === 'videos' && (
         videoResults.length > 0
           ? videosSection
-          : <p className="py-8 text-sm text-[#6E788E]">No music videos matched this search.</p>
+          : <p className="py-8 text-sm text-[#9C8085]">No music videos matched this search.</p>
       )}
 
       {!loading && !searchError && lastSearchedQuery && !hasAnyResult && (
         <div className="soundline-surface-soft rounded-xl p-10 text-center">
-          <p className="text-sm font-medium text-[#EDF0F7]">No results found</p>
-          <p className="mt-1 text-xs text-[#8B95AC]">
+          <p className="text-sm font-medium text-[#FBF0F2]">No results found</p>
+          <p className="mt-1 text-xs text-[#C2A6AB]">
             Try a different keyword or paste a direct YouTube URL in Import.
           </p>
         </div>

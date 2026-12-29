@@ -117,8 +117,20 @@ export function saveSpotifySession(
     if (!oldestKey) break;
     sessions.delete(oldestKey);
   }
+  let safeAvatarUrl: string | undefined;
+  if (typeof data.avatarUrl === 'string' && data.avatarUrl.trim()) {
+    try {
+      const parsed = new URL(data.avatarUrl.trim());
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+        safeAvatarUrl = parsed.toString();
+      }
+    } catch {
+      safeAvatarUrl = undefined;
+    }
+  }
   sessions.set(sessionId, {
     ...data,
+    avatarUrl: safeAvatarUrl,
     expiresAt: now + SESSION_TTL_MS,
   });
 }

@@ -18,12 +18,12 @@ export function SavedAlbumsView({
 }: SavedAlbumsViewProps) {
   return (
     <div className="animate-view-enter pb-14 pt-2">
-      <header className="mb-8 border-b border-[#FFD400]/12 pb-6">
-        <p className="text-xs font-medium text-[#8B95AC]">Your collection</p>
-        <h1 className="mt-1 text-3xl font-bold tracking-tight text-[#FAFAFA] sm:text-4xl">
+      <header className="mb-8 border-b border-[#F28FB0]/12 pb-6">
+        <p className="text-xs font-medium text-[#C2A6AB]">Your collection</p>
+        <h1 className="mt-1 text-3xl font-bold tracking-tight text-[#FBF0F2] sm:text-4xl">
           Saved Albums
         </h1>
-        <p className="mt-1.5 text-sm text-[#8B95AC] tabular-nums">
+        <p className="mt-1.5 text-sm text-[#C2A6AB] tabular-nums">
           {albums.length} {albums.length === 1 ? 'release' : 'releases'} saved
         </p>
       </header>
@@ -31,8 +31,8 @@ export function SavedAlbumsView({
       {albums.length === 0 ? (
         <div className="soundline-surface-soft rounded-xl p-12 text-center">
           <Disc3 size={30} className="mx-auto mb-3 text-[#7A735E]" aria-hidden="true" />
-          <p className="text-sm font-semibold text-[#EDF0F7]">No saved albums yet</p>
-          <p className="mt-1 text-xs text-[#7A849A]">
+          <p className="text-sm font-semibold text-[#FBF0F2]">No saved albums yet</p>
+          <p className="mt-1 text-xs text-[#AB8E93]">
             Open any album, EP, or single from Home or Search and click Save album.
           </p>
           <button
@@ -58,14 +58,14 @@ export function SavedAlbumsView({
                 <ArtworkImage
                   src={alb.artworkUrl}
                   alt={alb.title}
-                  className="mb-3 aspect-square w-full rounded-lg border border-[#FFD400]/10 shadow-md"
+                  className="mb-3 aspect-square w-full rounded-lg border border-[#F28FB0]/10 shadow-md"
                   iconSize={26}
                 />
-                <p className="truncate text-sm font-semibold text-[#EDF0F7] group-hover:text-[#FFE44D]">
+                <p className="truncate text-sm font-semibold text-[#FBF0F2] group-hover:text-[#FFA6C4]">
                   {alb.title}
                 </p>
-                <p className="mt-0.5 truncate text-xs text-[#9BA3B8]">{alb.artist}</p>
-                <p className="mt-0.5 truncate text-[11px] text-[#6E788E] tabular-nums">
+                <p className="mt-0.5 truncate text-xs text-[#CDB3B8]">{alb.artist}</p>
+                <p className="mt-0.5 truncate text-[11px] text-[#9C8085] tabular-nums">
                   {[formatReleaseLabelShort(alb.releaseType), alb.year]
                     .filter(Boolean)
                     .join(' · ')}
@@ -74,7 +74,7 @@ export function SavedAlbumsView({
               <button
                 type="button"
                 onClick={() => onUnsaveAlbum(alb)}
-                className="soundline-transport-btn mt-2.5 inline-flex items-center justify-center gap-1.5 rounded-md py-1.5 text-[11px] font-medium text-[#8B95AC] hover:text-[#FFE44D]"
+                className="soundline-transport-btn mt-2.5 inline-flex items-center justify-center gap-1.5 rounded-md py-1.5 text-[11px] font-medium text-[#C2A6AB] hover:text-[#FFA6C4]"
               >
                 <BookmarkCheck size={12} />
                 <span>Remove</span>

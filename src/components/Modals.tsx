@@ -54,7 +54,7 @@ export function PlaylistEditorModal({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="flex h-8 w-8 items-center justify-center rounded-md text-[#8B95AC] hover:bg-[#F0C946]/12 hover:text-[#F4F6FB]"
+            className="flex h-8 w-8 items-center justify-center rounded-md text-[#C2A6AB] hover:bg-[#EE8AAE]/12 hover:text-[#F4F6FB]"
           >
             <X size={18} />
           </button>
@@ -73,7 +73,7 @@ export function PlaylistEditorModal({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Sunday Morning Coffee"
-              className="h-10 w-full rounded-lg border border-[#F0C946]/15 bg-[#0D1018] px-3 text-sm text-[#F4F6FB] placeholder-[#5E687E] focus:border-[#F0C946]/65 focus:outline-none"
+              className="h-10 w-full rounded-lg border border-[#EE8AAE]/15 bg-[#281A16] px-3 text-sm text-[#F4F6FB] placeholder-[#5E687E] focus:border-[#EE8AAE]/65 focus:outline-none"
             />
           </div>
 
@@ -88,7 +88,7 @@ export function PlaylistEditorModal({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Add a short note about this collection"
-              className="w-full rounded-lg border border-[#F0C946]/15 bg-[#0D1018] px-3 py-2 text-sm text-[#F4F6FB] placeholder-[#5E687E] focus:border-[#F0C946]/65 focus:outline-none"
+              className="w-full rounded-lg border border-[#EE8AAE]/15 bg-[#281A16] px-3 py-2 text-sm text-[#F4F6FB] placeholder-[#5E687E] focus:border-[#EE8AAE]/65 focus:outline-none"
             />
           </div>
 
@@ -119,7 +119,7 @@ export function PlaylistEditorModal({
             <button
               type="button"
               onClick={onClose}
-              className="h-9 rounded-lg px-4 text-sm font-medium text-[#9BA3B8] hover:bg-[#F0C946]/10 hover:text-[#F4F6FB]"
+              className="h-9 rounded-lg px-4 text-sm font-medium text-[#CDB3B8] hover:bg-[#EE8AAE]/10 hover:text-[#F4F6FB]"
             >
               Cancel
             </button>
@@ -180,13 +180,13 @@ export function AddToPlaylistModal({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="flex h-8 w-8 items-center justify-center rounded-md text-[#8B95AC] hover:bg-[#F0C946]/12 hover:text-[#F4F6FB]"
+            className="flex h-8 w-8 items-center justify-center rounded-md text-[#C2A6AB] hover:bg-[#EE8AAE]/12 hover:text-[#F4F6FB]"
           >
             <X size={18} />
           </button>
         </div>
 
-        <div className="mb-4 flex items-center gap-3 rounded-lg border border-[#F0C946]/10 bg-[#0D1018]/80 p-2.5">
+        <div className="mb-4 flex items-center gap-3 rounded-lg border border-[#EE8AAE]/10 bg-[#281A16]/80 p-2.5">
           <ArtworkImage
             src={track.thumbnailUrl}
             alt={track.title}
@@ -195,7 +195,7 @@ export function AddToPlaylistModal({
           />
           <div className="min-w-0">
             <p className="truncate text-sm font-medium text-[#F4F6FB]">{track.title}</p>
-            <p className="truncate text-xs text-[#8B95AC]">{track.artist}</p>
+            <p className="truncate text-xs text-[#C2A6AB]">{track.artist}</p>
           </div>
         </div>
 
@@ -212,7 +212,7 @@ export function AddToPlaylistModal({
                   onAddToPlaylist(pl.id, track);
                   onClose();
                 }}
-                className="flex w-full items-center justify-between gap-3 rounded-lg p-2 text-left transition-colors hover:bg-[#F0C946]/10"
+                className="flex w-full items-center justify-between gap-3 rounded-lg p-2 text-left transition-colors hover:bg-[#EE8AAE]/10"
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <ArtworkImage
@@ -224,8 +224,8 @@ export function AddToPlaylistModal({
                     iconSize={14}
                   />
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-[#EDF0F7]">{pl.name}</p>
-                    <p className="text-xs text-[#7A849A] tabular-nums">
+                    <p className="truncate text-sm font-medium text-[#FBF0F2]">{pl.name}</p>
+                    <p className="text-xs text-[#AB8E93] tabular-nums">
                       {pl.trackIds.length} {pl.trackIds.length === 1 ? 'track' : 'tracks'}
                     </p>
                   </div>
@@ -235,21 +235,21 @@ export function AddToPlaylistModal({
                     Added
                   </span>
                 ) : (
-                  <span className="text-xs text-[#8B95AC] whitespace-nowrap shrink-0">Add</span>
+                  <span className="text-xs text-[#C2A6AB] whitespace-nowrap shrink-0">Add</span>
                 )}
               </button>
             );
           })}
         </div>
 
-        <form onSubmit={handleQuickCreate} className="flex gap-2 border-t border-[#F0C946]/12 pt-4">
+        <form onSubmit={handleQuickCreate} className="flex gap-2 border-t border-[#EE8AAE]/12 pt-4">
           <input
             type="text"
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             maxLength={80}
             placeholder="New playlist name..."
-            className="h-9 flex-1 rounded-lg border border-[#F0C946]/15 bg-[#0D1018] px-3 text-sm text-[#F4F6FB] placeholder-[#5E687E] focus:border-[#F0C946]/65 focus:outline-none"
+            className="h-9 flex-1 rounded-lg border border-[#EE8AAE]/15 bg-[#281A16] px-3 text-sm text-[#F4F6FB] placeholder-[#5E687E] focus:border-[#EE8AAE]/65 focus:outline-none"
           />
           <button
             type="submit"
@@ -323,13 +323,13 @@ export function BackupModal({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="flex h-8 w-8 items-center justify-center rounded-md text-[#8B95AC] hover:bg-[#F0C946]/12 hover:text-[#F4F6FB]"
+            className="flex h-8 w-8 items-center justify-center rounded-md text-[#C2A6AB] hover:bg-[#EE8AAE]/12 hover:text-[#F4F6FB]"
           >
             <X size={18} />
           </button>
         </div>
 
-        <p className="mb-5 text-sm leading-relaxed text-[#8B95AC]">
+        <p className="mb-5 text-sm leading-relaxed text-[#C2A6AB]">
           Your imported tracks, playlists, and likes are stored locally in this browser. Export a
           JSON backup anytime or restore from a previous file.
         </p>
@@ -344,13 +344,13 @@ export function BackupModal({
             <span>Export library JSON</span>
           </button>
 
-          <label className="soundline-transport-btn flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium text-[#EDF0F7]">
+          <label className="soundline-transport-btn flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium text-[#FBF0F2]">
             <Upload size={16} />
             <span>Restore from JSON file</span>
             <input type="file" accept="application/json,.json" onChange={handleFileChange} className="hidden" />
           </label>
 
-          <div className="mt-2 border-t border-[#F0C946]/12 pt-3">
+          <div className="mt-2 border-t border-[#EE8AAE]/12 pt-3">
             {confirmReset ? (
               <div className="flex items-center justify-between gap-3">
                 <span className="text-xs text-zinc-300">Reset to starter playlists?</span>
@@ -391,7 +391,7 @@ export function BackupModal({
         {status && (
           <p
             className={`mt-4 text-xs font-medium ${
-              status.ok ? 'text-[#F0C946]' : 'text-red-400'
+              status.ok ? 'text-[#EE8AAE]' : 'text-red-400'
             }`}
           >
             {status.message}

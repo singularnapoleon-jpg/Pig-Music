@@ -115,13 +115,13 @@ export function HomeView({
   return (
     <div className="animate-view-enter space-y-10 pb-12 pt-2">
       {/* Quick URL import */}
-      <section className="flex flex-col gap-4 border-b border-[#FFD400]/12 pb-5 xl:flex-row xl:items-center xl:justify-between">
-        <p className="text-sm text-[#8B95AC]">
+      <section className="flex flex-col gap-4 border-b border-[#F28FB0]/12 pb-5 xl:flex-row xl:items-center xl:justify-between">
+        <p className="text-sm text-[#C2A6AB]">
           Explore live Billboard charts, genre Top 50s, trending music, and historical collections.
         </p>
 
         <form onSubmit={handleQuickSubmit} className="w-full max-w-lg shrink-0">
-          <div className="flex items-center gap-2 rounded-xl border border-[#FFD400]/14 bg-[#181610] p-1.5 transition-colors focus-within:border-[#FFD400]/60">
+          <div className="flex items-center gap-2 rounded-xl border border-[#F28FB0]/14 bg-[#181610] p-1.5 transition-colors focus-within:border-[#F28FB0]/60">
             <input
               type="text"
               value={quickUrl}
@@ -131,7 +131,7 @@ export function HomeView({
               }}
               placeholder="Paste a YouTube track URL or ID..."
               aria-label="Paste a YouTube track URL or ID"
-              className="h-9 min-w-0 flex-1 bg-transparent px-3 text-sm text-[#FAFAFA] placeholder-[#5E687E] focus:outline-none"
+              className="h-9 min-w-0 flex-1 bg-transparent px-3 text-sm text-[#FBF0F2] placeholder-[#5E687E] focus:outline-none"
             />
             <button
               type="submit"
@@ -147,7 +147,7 @@ export function HomeView({
             </button>
           </div>
           {quickError && (
-            <p className="mt-1.5 px-1 text-xs font-medium text-[#FFE44D]">{quickError}</p>
+            <p className="mt-1.5 px-1 text-xs font-medium text-[#FFA6C4]">{quickError}</p>
           )}
         </form>
       </section>
@@ -178,7 +178,7 @@ export function HomeView({
                   <button
                     type="button"
                     onClick={() => onNavigate({ type: 'chart', chartId: chart.id })}
-                    className="text-xs font-medium text-[#FFD400] hover:underline whitespace-nowrap shrink-0"
+                    className="text-xs font-medium text-[#F28FB0] hover:underline whitespace-nowrap shrink-0"
                   >
                     See all
                   </button>
@@ -216,7 +216,7 @@ export function HomeView({
                       </div>
                       <Play
                         size={14}
-                        className="shrink-0 fill-current text-[#FFD400] opacity-0 transition-opacity group-hover:opacity-100"
+                        className="shrink-0 fill-current text-[#F28FB0] opacity-0 transition-opacity group-hover:opacity-100"
                       />
                     </button>
                   ))}
@@ -280,7 +280,7 @@ export function HomeView({
                             }}
                           >
                             <Disc3 size={22} className="text-white/55" aria-hidden="true" />
-                            <p className="font-display text-base font-bold leading-tight text-[#FAFAFA]">
+                            <p className="font-display text-base font-bold leading-tight text-[#FBF0F2]">
                               {chart.title}
                             </p>
                           </div>
@@ -291,8 +291,8 @@ export function HomeView({
                         </span>
                       </div>
 
-                      <p className="truncate text-sm font-semibold text-[#EDF0F7] group-hover:text-[#FFE44D]">{chart.title}</p>
-                      <p className="mt-1 truncate text-xs text-[#8B95AC]">
+                      <p className="truncate text-sm font-semibold text-[#FBF0F2] group-hover:text-[#FFA6C4]">{chart.title}</p>
+                      <p className="mt-1 truncate text-xs text-[#C2A6AB]">
                         {chart.source} · Discovery
                       </p>
                     </button>
@@ -307,15 +307,15 @@ export function HomeView({
       {/* Subtle shortcut to import custom tracks */}
       <section className="soundline-surface-soft flex flex-col items-start justify-between gap-4 rounded-2xl p-5 sm:flex-row sm:items-center">
         <div>
-          <h3 className="text-sm font-semibold text-[#FAFAFA]">Have a track or playlist on YouTube?</h3>
-          <p className="mt-0.5 text-xs text-[#8B95AC]">
+          <h3 className="text-sm font-semibold text-[#FBF0F2]">Have a track or playlist on YouTube?</h3>
+          <p className="mt-0.5 text-xs text-[#C2A6AB]">
             Import single URLs, full public playlists, or bulk links into your personal library.
           </p>
         </div>
         <button
           type="button"
           onClick={() => onNavigate({ type: 'import' })}
-          className="soundline-transport-btn inline-flex h-9 items-center gap-1.5 rounded-lg px-4 text-xs font-medium text-[#EDF0F7] whitespace-nowrap shrink-0"
+          className="soundline-transport-btn inline-flex h-9 items-center gap-1.5 rounded-lg px-4 text-xs font-medium text-[#FBF0F2] whitespace-nowrap shrink-0"
         >
           <Upload size={14} />
           <span>Open importer</span>

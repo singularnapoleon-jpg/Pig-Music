@@ -24,6 +24,18 @@ import {
   resolveGenreFromMetadata,
   type GenreDefinition,
 } from './src/lib/genres.ts';
+import {
+  BoundedTTLCache,
+  apiMetricsMiddleware,
+  createRateLimiter,
+  dedupeInFlight,
+  fetchWithResilience,
+  getApiHealthMetrics,
+  noStoreMiddleware,
+  requireTrustedOrigin,
+  sanitizeString,
+  securityHeadersMiddleware,
+} from './server/security.ts';
 
 dotenv.config();
 
@@ -52,25 +64,15 @@ const ALLOWED_YT_HOSTS = new Set([
   'www.youtu.be',
 ]);
 
-// Lightweight in-memory TTL cache to avoid hammering legitimate public music APIs
-const responseCache = new Map<string, { expiresAt: number; data: unknown }>();
+// Bounded LRU + TTL cache to avoid hammering legitimate public music APIs and keep memory flat
+const responseCache = new BoundedTTLCache<unknown>(800);
 
 function getCached<T>(key: string): T | null {
-  const hit = responseCache.get(key);
-  if (!hit) return null;
-  if (Date.now() > hit.expiresAt) {
-    responseCache.delete(key);
-    return null;
-  }
-  return hit.data as T;
+  return responseCache.get(key) as T | null;
 }
 
 function setCached(key: string, data: unknown, ttlMs: number): void {
-  if (responseCache.size > 400) {
-    const oldest = responseCache.keys().next().value;
-    if (oldest) responseCache.delete(oldest);
-  }
-  responseCache.set(key, { data, expiresAt: Date.now() + ttlMs });
+  responseCache.set(key, data, ttlMs);
 }
 
 function decodeHtmlEntities(str: string): string {
@@ -1019,10 +1021,24 @@ async function enrichArtwork(tracks: ChartTrackItem[], maxEnrich = 15): Promise<
 
 const app = express();
 app.disable('x-powered-by');
-// Nginx terminates TLS upstream; trust proxy so Secure cookies work cleanly inside the iframe
+// Nginx terminates TLS upstream; trust proxy so Secure cookies and client IP rate limiting work accurately
 app.set('trust proxy', 1);
+app.use(securityHeadersMiddleware);
+app.use(apiMetricsMiddleware);
 app.use(express.json({ limit: '150kb' }));
 app.use(cookieParser());
+
+// Tiered per-IP rate limits protecting upstream quotas and blocking API abuse
+const apiGeneralLimiter = createRateLimiter({ name: 'api_general', windowMs: 60_000, maxRequests: 240 });
+const apiSearchPairLimiter = createRateLimiter({ name: 'api_search_pair', windowMs: 60_000, maxRequests: 120 });
+const apiAuthLimiter = createRateLimiter({ name: 'api_auth', windowMs: 60_000, maxRequests: 30 });
+const apiProxyLimiter = createRateLimiter({ name: 'api_proxy', windowMs: 60_000, maxRequests: 100 });
+
+app.use('/api/', apiGeneralLimiter);
+app.use(['/api/auth/', '/auth/callback'], noStoreMiddleware, apiAuthLimiter);
+app.use('/api/spotify/', noStoreMiddleware);
+app.use(['/api/youtube/search', '/api/youtube/pair', '/api/youtube/resolve', '/api/youtube/playlist'], apiSearchPairLimiter);
+app.use('/api/artwork-proxy', apiProxyLimiter);
 
 const SPOTIFY_CLIENT_ID = () => (process.env['SPOTIFY_CLIENT_ID'] || '').trim();
 const SPOTIFY_CLIENT_SECRET = () => (process.env['SPOTIFY_CLIENT_SECRET'] || '').trim();
@@ -1045,6 +1061,7 @@ const STATE_COOKIE_BASE = {
 };
 
 async function getValidSpotifyAccessToken(sessionId: string | undefined): Promise<string | null> {
+  if (!sessionId) return null;
   const sess = getSpotifySession(sessionId);
   if (!sess) return null;
   // Return cached access token if still valid with 60s buffer
@@ -1054,37 +1071,53 @@ async function getValidSpotifyAccessToken(sessionId: string | undefined): Promis
   const clientId = SPOTIFY_CLIENT_ID();
   const clientSecret = SPOTIFY_CLIENT_SECRET();
   if (!sess.refreshToken || !clientId || !clientSecret) return null;
-  try {
-    const basic = Buffer.from(`${clientId}:${clientSecret}`, 'utf8').toString('base64');
-    const r = await fetch(SPOTIFY_TOKEN_URL, {
-      method: 'POST',
-      headers: {
-        Authorization: `Basic ${basic}`,
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-      body: new URLSearchParams({
-        grant_type: 'refresh_token',
-        refresh_token: sess.refreshToken,
-      }),
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!r.ok) return null;
-    const data = (await r.json()) as {
-      access_token?: string;
-      refresh_token?: string;
-      expires_in?: number;
-    };
-    if (!data.access_token) return null;
-    saveSpotifySession(sessionId!, {
-      ...sess,
-      accessToken: data.access_token,
-      refreshToken: data.refresh_token || sess.refreshToken,
-      accessTokenExpiresAt: Date.now() + Math.max(300, Number(data.expires_in) || 3600) * 1000,
-    });
-    return data.access_token;
-  } catch {
-    return null;
-  }
+
+  // Deduplicate concurrent refresh attempts per session so rotating refresh tokens aren't invalidated
+  return dedupeInFlight(`sp_refresh:${sessionId}`, async () => {
+    const latest = getSpotifySession(sessionId);
+    if (latest?.accessToken && latest.accessTokenExpiresAt > Date.now() + 60_000) {
+      return latest.accessToken;
+    }
+    if (!latest?.refreshToken) return null;
+    try {
+      const basic = Buffer.from(`${clientId}:${clientSecret}`, 'utf8').toString('base64');
+      const r = await fetchWithResilience(SPOTIFY_TOKEN_URL, {
+        method: 'POST',
+        headers: {
+          Authorization: `Basic ${basic}`,
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: new URLSearchParams({
+          grant_type: 'refresh_token',
+          refresh_token: latest.refreshToken,
+        }),
+        timeoutMs: 8000,
+        retries: 1,
+      });
+      if (!r.ok) {
+        if (r.status === 400 || r.status === 401) {
+          // Revoked or expired refresh token — clear stale session cleanly
+          deleteSpotifySession(sessionId);
+        }
+        return null;
+      }
+      const data = (await r.json()) as {
+        access_token?: string;
+        refresh_token?: string;
+        expires_in?: number;
+      };
+      if (!data.access_token) return null;
+      saveSpotifySession(sessionId, {
+        ...latest,
+        accessToken: data.access_token,
+        refreshToken: data.refresh_token || latest.refreshToken,
+        accessTokenExpiresAt: Date.now() + Math.max(300, Number(data.expires_in) || 3600) * 1000,
+      });
+      return data.access_token;
+    } catch {
+      return null;
+    }
+  });
 }
 
 let spotifyAppTokenCache: { token: string; expiresAt: number } | null = null;
@@ -1096,35 +1129,44 @@ async function getSpotifyAppAccessToken(): Promise<string | null> {
   const clientId = SPOTIFY_CLIENT_ID();
   const clientSecret = SPOTIFY_CLIENT_SECRET();
   if (!clientId || !clientSecret) return null;
-  try {
-    const basic = Buffer.from(`${clientId}:${clientSecret}`, 'utf8').toString('base64');
-    const r = await fetch(SPOTIFY_TOKEN_URL, {
-      method: 'POST',
-      headers: {
-        Authorization: `Basic ${basic}`,
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-      body: new URLSearchParams({ grant_type: 'client_credentials' }),
-      signal: AbortSignal.timeout(6000),
-    });
-    if (!r.ok) return null;
-    const data = (await r.json()) as { access_token?: string; expires_in?: number };
-    if (!data.access_token) return null;
-    spotifyAppTokenCache = {
-      token: data.access_token,
-      expiresAt: Date.now() + Math.max(300, Number(data.expires_in) || 3600) * 1000,
-    };
-    return data.access_token;
-  } catch {
-    return null;
-  }
+
+  return dedupeInFlight('sp_app_token', async () => {
+    if (spotifyAppTokenCache && spotifyAppTokenCache.expiresAt > Date.now() + 60_000) {
+      return spotifyAppTokenCache.token;
+    }
+    try {
+      const basic = Buffer.from(`${clientId}:${clientSecret}`, 'utf8').toString('base64');
+      const r = await fetchWithResilience(SPOTIFY_TOKEN_URL, {
+        method: 'POST',
+        headers: {
+          Authorization: `Basic ${basic}`,
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: new URLSearchParams({ grant_type: 'client_credentials' }),
+        timeoutMs: 6000,
+        retries: 1,
+      });
+      if (!r.ok) return null;
+      const data = (await r.json()) as { access_token?: string; expires_in?: number };
+      if (!data.access_token) return null;
+      spotifyAppTokenCache = {
+        token: data.access_token,
+        expiresAt: Date.now() + Math.max(300, Number(data.expires_in) || 3600) * 1000,
+      };
+      return data.access_token;
+    } catch {
+      return null;
+    }
+  });
 }
 
 app.get('/api/health', (_req: Request, res: Response) => {
+  const internal = getApiHealthMetrics();
   res.json({
     status: 'ok',
     geniusConfigured: Boolean(GENIUS_ACCESS_TOKEN),
     spotifyConfigured: Boolean(SPOTIFY_CLIENT_ID() && SPOTIFY_CLIENT_SECRET()),
+    uptimeSeconds: internal.uptimeSeconds,
   });
 });
 
@@ -1286,11 +1328,7 @@ app.get('/api/auth/status', async (req: Request, res: Response) => {
   });
 });
 
-app.post('/api/auth/logout', (req: Request, res: Response) => {
-  if (!isAllowedRequestOrigin(req.headers.origin)) {
-    res.status(403).json({ error: 'Forbidden origin' });
-    return;
-  }
+app.post('/api/auth/logout', requireTrustedOrigin, (req: Request, res: Response) => {
   const sid = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
   deleteSpotifySession(sid);
   res.clearCookie(SESSION_COOKIE_NAME, BASE_COOKIE_OPTIONS);
@@ -2401,7 +2439,7 @@ async function searchSongsInternal(
   const artistNorm = normSearchText(parsed.artistPart);
   if (!qNorm) return [];
 
-  const cacheKey = `songs_v4:${qNorm}:${limit}`;
+  const cacheKey = `songs_v5:${qNorm}:${limit}`;
   const cached = getCached<ServerSongResult[]>(cacheKey);
   if (cached) return cached;
 
@@ -2468,13 +2506,29 @@ async function searchSongsInternal(
       else if (aNorm.includes(qNorm)) relevance = 17;
       else if (tNorm.includes(qNorm)) relevance = 14;
       else {
+        // Detect multi-word title+artist queries without "by" or "-" (e.g., "roar katy perry")
+        const titleToks = tBase.split(' ').filter(Boolean);
+        const artistToks = aNorm.split(' ').filter(Boolean);
+        let inTitleCount = 0;
+        let inArtistCount = 0;
         let matched = 0;
         for (const tok of qTokens) {
-          if (combined.includes(tok)) matched += 1;
+          const hitTitle = titleToks.some((tt) => tt === tok || (tok.length >= 3 && tt.startsWith(tok)));
+          const hitArtist = artistToks.some((at) => at === tok || (tok.length >= 3 && at.startsWith(tok)));
+          if (hitTitle) inTitleCount += 1;
+          if (hitArtist) inArtistCount += 1;
+          if (hitTitle || hitArtist || combined.includes(tok)) matched += 1;
         }
-        if (qTokens.length > 0 && matched === qTokens.length) relevance = 22;
-        else if (qTokens.length > 1 && matched > 0) relevance = Math.round((matched / qTokens.length) * 18);
-        else return -40;
+        if (qTokens.length >= 2 && matched === qTokens.length && inTitleCount >= 1 && inArtistCount >= 1) {
+          const titleTightBonus = titleToks.length <= inTitleCount + 1 ? 35 : 31;
+          relevance = titleTightBonus;
+        } else if (qTokens.length > 0 && matched === qTokens.length) {
+          relevance = 25;
+        } else if (qTokens.length > 1 && matched > 0) {
+          relevance = Math.round((matched / qTokens.length) * 18);
+        } else {
+          return -40;
+        }
       }
     }
 
@@ -2488,7 +2542,25 @@ async function searchSongsInternal(
     // Downrank karaoke / tribute / lullaby / cover noise unless explicitly searched
     const rawLow = `${title} ${artist}`.toLowerCase();
     if (/karaoke|originally performed|tribute|kidz bop|lullaby|piano cover|instrumental version/.test(rawLow)) {
-      score -= 65;
+      if (!/karaoke|tribute|lullaby|piano|instrumental/.test(qNorm)) {
+        score -= 65;
+      }
+    }
+    // Mildly nudge unrequested alternate edits below the canonical studio recording
+    const variantTerms: Array<[RegExp, string]> = [
+      [/\bsped\s*up\b|\bnightcore\b/, 'sped'],
+      [/\bslowed\b|\breverb\b/, 'slowed'],
+      [/\bremix\b/, 'remix'],
+      [/\bacoustic\b/, 'acoustic'],
+      [/\bcover\b/, 'cover'],
+      [/\b8d\b/, '8d'],
+      [/\blive\b/, 'live'],
+    ];
+    for (const [pat, kw] of variantTerms) {
+      if (pat.test(rawLow) && !qNorm.includes(kw)) {
+        score -= 10;
+        break;
+      }
     }
 
     return score;
@@ -2522,8 +2594,8 @@ async function searchSongsInternal(
     }
   }
 
-  // Fallback to Deezer + iTunes only if Spotify returned no results (e.g., token unavailable/rate limited)
-  if (byKey.size === 0) {
+  // Fallback/enrich with Deezer + iTunes when Spotify returns no or sparse results
+  if (byKey.size < 6) {
     const [dzRes, itRes] = await Promise.all([
       fetch(`https://api.deezer.com/search/track?q=${encodeURIComponent(parsed.full)}&limit=35`, {
         signal: AbortSignal.timeout(6000),
@@ -2775,6 +2847,53 @@ async function searchItunesAlbums(
   setCached(cacheKey, results, 15 * 60 * 1000);
   return results;
 }
+
+// Fast lightweight autocomplete suggestions (no YouTube scrapes or Wikipedia calls)
+app.get('/api/search/suggest', async (req: Request, res: Response) => {
+  const rawQuery = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+  if (!rawQuery || rawQuery.length < 2) {
+    res.json({ query: rawQuery, songs: [], artists: [], albums: [] });
+    return;
+  }
+  const query = rawQuery.slice(0, 120);
+  const parsed = normalizeAlbumQuery(query);
+  const cacheKey = `suggest_v1:${normSearchText(parsed.full)}`;
+  const cached = getCached<Record<string, unknown>>(cacheKey);
+  if (cached) {
+    res.setHeader('X-Cache', 'HIT');
+    res.json(cached);
+    return;
+  }
+
+  try {
+    const [artists, songs] = await Promise.all([
+      searchArtistsInternal(query, 6),
+      searchSongsInternal(query, parsed, 10),
+    ]);
+    const fanMap = new Map<string, number>();
+    for (const a of artists) {
+      if (a.fans && a.fans > 0) fanMap.set(normSearchText(a.name), a.fans);
+    }
+    const songPopMap = new Map<string, number>();
+    for (const s of songs) {
+      if (s.popularity && s.popularity > 0) {
+        const key = normSearchText(s.artist);
+        songPopMap.set(key, Math.max(songPopMap.get(key) || 0, s.popularity));
+      }
+    }
+    const albums = await searchItunesAlbums(query, 8, fanMap, songPopMap).catch(() => []);
+    const payload = {
+      query,
+      songs: songs.slice(0, 5),
+      artists: artists.slice(0, 2),
+      albums: albums.slice(0, 2),
+    };
+    setCached(cacheKey, payload, 5 * 60 * 1000);
+    res.json(payload);
+  } catch {
+    res.json({ query, songs: [], artists: [], albums: [] });
+  }
+});
 
 app.get('/api/youtube/search', async (req: Request, res: Response) => {
   const rawQuery = typeof req.query.q === 'string' ? req.query.q.trim() : '';
@@ -4256,24 +4375,126 @@ app.post('/api/albums/home', async (req: Request, res: Response) => {
 // Resolve paired Audio + Music Video IDs for a given song (artist + title)
 function normalizeMatchText(s: string): string {
   return s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
+    .replace(/['’‘‛`´]/g, '')
     .replace(/\([^)]*\)|\[[^\]]*\]/g, ' ')
     .replace(/[^a-z0-9\s]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
 
-function tokenOverlapRatio(needle: string, haystack: string): number {
-  const nTokens = normalizeMatchText(needle)
+function normalizeMatchWithParens(s: string): string {
+  return s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/['’‘‛`´]/g, '')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function compactAlphaNum(s: string): string {
+  return normalizeMatchWithParens(s).replace(/\s+/g, '');
+}
+
+const MATCH_STOP_WORDS = new Set(['the', 'and', 'feat', 'ft', 'official', 'music', 'video', 'audio', 'mv']);
+
+function meaningfulTokens(s: string): string[] {
+  const tokens = normalizeMatchText(s)
     .split(' ')
-    .filter((t) => t.length >= 2 && !['the', 'and', 'feat', 'ft', 'official', 'music', 'video', 'audio'].includes(t));
+    .filter((t) => t.length >= 2 && !MATCH_STOP_WORDS.has(t));
+  if (tokens.length > 0) return tokens;
+  // Fallback for ultra-short titles like "I" or "Go"
+  return normalizeMatchText(s).split(' ').filter(Boolean);
+}
+
+function tokenOverlapRatio(needle: string, haystack: string): number {
+  const nTokens = meaningfulTokens(needle);
   if (nTokens.length === 0) return 0;
-  const hNorm = normalizeMatchText(haystack);
+  const hNorm = normalizeMatchWithParens(haystack);
+  const hTokens = new Set(hNorm.split(' ').filter(Boolean));
+  const hCompact = compactAlphaNum(haystack);
   let matched = 0;
   for (const tok of nTokens) {
-    if (hNorm.includes(tok)) matched += 1;
+    if (hTokens.has(tok) || (tok.length >= 4 && hasWholeWord(hNorm, tok))) {
+      matched += 1;
+    } else if (tok.length >= 5 && hCompact.includes(tok)) {
+      matched += 0.85;
+    }
   }
   return matched / nTokens.length;
+}
+
+function titleMatchesStrictly(targetTitle: string, candidateOriginalTitle: string): {
+  matched: boolean;
+  ratio: number;
+  exactPhrase: boolean;
+} {
+  const tNorm = normalizeMatchText(targetTitle);
+  const cNorm = normalizeMatchText(candidateOriginalTitle);
+  const cFull = normalizeMatchWithParens(candidateOriginalTitle);
+  const nTokens = meaningfulTokens(targetTitle);
+  if (!tNorm || nTokens.length === 0) return { matched: false, ratio: 0, exactPhrase: false };
+
+  const exactPhrase =
+    hasWholeWord(cNorm, tNorm) || hasWholeWord(cFull, tNorm);
+  const ratio = tokenOverlapRatio(targetTitle, candidateOriginalTitle);
+
+  // Single-word titles (e.g., "Animal", "Golden", "Roar") MUST appear as an exact whole word
+  if (nTokens.length === 1) {
+    const tok = nTokens[0];
+    const cTokens = new Set(cFull.split(' ').filter(Boolean));
+    const singleMatched = cTokens.has(tok) || exactPhrase;
+    return { matched: singleMatched, ratio: singleMatched ? 1 : 0, exactPhrase: singleMatched };
+  }
+
+  const matched = exactPhrase || ratio >= 0.8;
+  return { matched, ratio: exactPhrase ? Math.max(ratio, 1) : ratio, exactPhrase };
+}
+
+function artistMatchesCandidate(
+  targetArtist: string,
+  candidateTitle: string,
+  channelName: string,
+): { matched: boolean; ratio: number; inChannel: boolean } {
+  if (!targetArtist.trim()) return { matched: true, ratio: 0.5, inChannel: false };
+
+  // Split featured/collab artists and check primary artist first
+  const primaryArtist = targetArtist
+    .split(/,|&|\bfeat\.?\b|\bft\.?\b|\bx\b/i)[0]
+    .trim() || targetArtist;
+
+  const pNorm = normalizeMatchText(primaryArtist);
+  const pCompact = compactAlphaNum(primaryArtist);
+  const chNorm = normalizeMatchWithParens(channelName);
+  const chCompact = compactAlphaNum(channelName);
+  const titleNorm = normalizeMatchWithParens(candidateTitle);
+  const titleCompact = compactAlphaNum(candidateTitle);
+
+  const inChannel = Boolean(
+    (pNorm.length >= 2 && hasWholeWord(chNorm, pNorm)) ||
+      (pCompact.length >= 4 && chCompact.includes(pCompact)),
+  );
+  // Stylized alias support (e.g., "HUNTR/X" <-> "HUNTRIX", "SZA" exact word)
+  const stylizedMatch =
+    pCompact === 'huntrx' && (chCompact.includes('huntrix') || titleCompact.includes('huntrix'));
+
+  const ratioPrimary = tokenOverlapRatio(primaryArtist, `${candidateTitle} ${channelName}`);
+  const ratioFull = tokenOverlapRatio(targetArtist, `${candidateTitle} ${channelName}`);
+  const inTitle = Boolean(
+    (pNorm.length >= 2 && hasWholeWord(titleNorm, pNorm)) ||
+      (pCompact.length >= 4 && titleCompact.includes(pCompact)) ||
+      stylizedMatch,
+  );
+
+  const matched = inChannel || inTitle || stylizedMatch || ratioPrimary >= 0.75 || ratioFull >= 0.75;
+  const bestRatio = stylizedMatch
+    ? 1
+    : Math.max(inChannel || inTitle ? 1 : 0, ratioPrimary, ratioFull);
+  return { matched, ratio: bestRatio, inChannel: inChannel || stylizedMatch };
 }
 
 function scoreVideoCandidate(
@@ -4281,33 +4502,105 @@ function scoreVideoCandidate(
   targetArtist: string,
   targetTitle: string,
   mode: 'video' | 'audio',
-): { score: number; isOfficial: boolean; reason: string } {
+  targetDurationSeconds = 0,
+): {
+  score: number;
+  isOfficial: boolean;
+  reason: string;
+  titleMatched: boolean;
+  artistMatched: boolean;
+  durationOk: boolean;
+} {
   const rawLower = `${r.originalTitle}`.toLowerCase();
   const chLower = `${r.channelName}`.toLowerCase();
-  const combined = `${r.originalTitle} ${r.channelName}`;
-  const artistNorm = normalizeMatchText(targetArtist);
-  const titleRatio = tokenOverlapRatio(targetTitle, r.originalTitle);
-  const artistRatio = targetArtist ? tokenOverlapRatio(targetArtist, combined) : 0.5;
-  const artistInChannel =
-    artistNorm.length >= 2 &&
-    (normalizeMatchText(r.channelName).includes(artistNorm) ||
-      artistNorm.split(' ').filter((w) => w.length >= 3).some((w) => chLower.includes(w)));
+  const targetLower = targetTitle.toLowerCase();
+
+  const titleCheck = titleMatchesStrictly(targetTitle, r.originalTitle);
+  const artistCheck = artistMatchesCandidate(targetArtist, r.originalTitle, r.channelName);
+
+  // Check official signals carefully (never match bare "music" in fan channels!)
+  const hasTopic = chLower.endsWith(' - topic');
+  const hasVevo = /vevo$/i.test(chLower.trim()) || /\bvevo\b/i.test(chLower);
+  const isOfficialLabel =
+    /\b(hybe labels|smtown|jyp entertainment|yg entertainment|sony music|sony pictures animation|netflix|universal music|warner music|atlantic records|republic records|interscope|columbia records|capitol records|def jam|island records|rca records|epic records|parlophone|geffen records|polydor|big hit|bighit|starship|cube entertainment|bbc|the tonight show|vevo)\b/i.test(
+      chLower,
+    );
+
+  // Never allow a wrong song by the same artist to score positively!
+  if (!titleCheck.matched) {
+    return {
+      score: -200,
+      isOfficial: false,
+      reason: 'Title mismatch',
+      titleMatched: false,
+      artistMatched: artistCheck.matched,
+      durationOk: false,
+    };
+  }
+
+  // Require artist match unless it's a verified Topic/Vevo/label upload with exact full title
+  if (targetArtist.trim() && !artistCheck.matched) {
+    return {
+      score: -160,
+      isOfficial: false,
+      reason: 'Artist mismatch',
+      titleMatched: true,
+      artistMatched: false,
+      durationOk: false,
+    };
+  }
 
   let score = 0;
   let isOfficial = false;
   let reason = mode === 'video' ? 'Matched video' : 'Matched audio';
 
-  // Core title + artist match
-  score += titleRatio * 55;
-  score += artistRatio * 35;
+  score += titleCheck.ratio * 52;
+  if (titleCheck.exactPhrase) score += 16;
+  score += artistCheck.ratio * 34;
 
-  // Hard rejection / heavy penalties for live streams, shorts, covers, mirrors, loops, reactions
-  if (r.isLive) score -= 120;
-  if (r.durationSeconds > 0 && r.durationSeconds < 70) score -= 70;
-  if (r.durationSeconds > 660) score -= 50;
+  // Hard rejection for live streams, shorts, covers, mirrors, loops, sing-alongs, compilations, medleys
+  if (r.isLive) score -= 180;
+  const minDur = targetDurationSeconds > 0 ? Math.min(50, Math.round(targetDurationSeconds * 0.45)) : 50;
+  const maxDur = targetDurationSeconds > 0 ? Math.max(480, Math.round(targetDurationSeconds * 1.9)) : 540;
+  let durationOk = true;
+  if (r.durationSeconds > 0 && r.durationSeconds < minDur) {
+    score -= 140;
+    durationOk = false;
+  }
+  if (r.durationSeconds > maxDur) {
+    score -= 140;
+    durationOk = false;
+  }
 
-  const targetLower = targetTitle.toLowerCase();
-  const rejectKeywords = [
+  // Duration proximity check against canonical track duration when supplied
+  if (targetDurationSeconds > 30 && r.durationSeconds > 0) {
+    const diff = Math.abs(r.durationSeconds - targetDurationSeconds);
+    if (mode === 'audio') {
+      if (diff <= 8) score += 26;
+      else if (diff <= 20) score += 8;
+      else if (diff > 55) {
+        score -= 110;
+        durationOk = false;
+      } else if (diff > 30) {
+        score -= 55;
+      }
+    } else {
+      // Official music videos sometimes have short intros/outros
+      if (diff <= 15) score += 18;
+      else if (diff <= 40) score += 6;
+      else if (diff > 110) {
+        score -= 110;
+        durationOk = false;
+      } else if (diff > 65) {
+        score -= 55;
+      }
+    }
+  }
+
+  const hardRejectKeywords = [
+    'sing-along',
+    'sing along',
+    'singalong',
     'reaction',
     'reacts',
     'review',
@@ -4317,6 +4610,7 @@ function scoreVideoCandidate(
     'piano cover',
     'guitar cover',
     'drum cover',
+    'ai cover',
     'mirrored',
     'dance mirror',
     'fancam',
@@ -4328,70 +4622,113 @@ function scoreVideoCandidate(
     '1 hour',
     '10 hour',
     'hour loop',
+    'full album',
+    'full movie',
+    'full soundtrack',
+    'compilation',
+    'medley',
+    'mashup',
+    'playlist',
+    'nonstop',
+    'non stop',
+    'continuous',
     'behind the scenes',
     'making of',
     'teaser',
     'trailer',
     'snippet',
-    'mashup',
     'parody',
+    'unboxing',
+    'with kids',
+    'color coded',
+    'eng sub',
+    'sub español',
+    'sub espanol',
+    'amv',
+    'gmv',
+    'eyekons',
   ];
-  for (const kw of rejectKeywords) {
+  for (const kw of hardRejectKeywords) {
     if (rawLower.includes(kw) && !targetLower.includes(kw)) {
-      score -= 80;
+      score -= 110;
     }
   }
-  if (/\bcover\b/.test(rawLower) && !/\bcover\b/.test(targetLower)) score -= 65;
-  if (/\bremix\b/.test(rawLower) && !/\bremix\b/.test(targetLower)) score -= 35;
-  if (/\binstrumental\b/.test(rawLower) && !/\binstrumental\b/.test(targetLower)) score -= 45;
-  if (/\blive\b/.test(rawLower) && !/\blive\b/.test(targetLower)) score -= 22;
 
-  // Official artist upload / VEVO / label signals
-  const hasVevo = chLower.includes('vevo');
-  const hasTopic = chLower.endsWith(' - topic');
-  const isOfficialLabel =
-    /records|entertainment|music|labels|vevo|sony|universal|warner|interscope|republic|atlantic|columbia|hybe|yg|jyp|smtown|def jam/.test(
-      chLower,
-    );
+  // Soft-reject alternate versions when not asked for in the song title
+  if (/\bcover\b/.test(rawLower) && !/\bcover\b/.test(targetLower)) score -= 95;
+  if (/\bremix\b/.test(rawLower) && !/\bremix\b/.test(targetLower)) score -= 70;
+  if (/\bextended\b/.test(rawLower) && !/\bextended\b/.test(targetLower)) score -= 75;
+  if (/\binstrumental\b/.test(rawLower) && !/\binstrumental\b/.test(targetLower)) score -= 90;
+  if (/\bacoustic\b/.test(rawLower) && !/\bacoustic\b/.test(targetLower)) score -= 50;
+  if (/\b(live|concert)\b/.test(rawLower) && !/\b(live|concert)\b/.test(targetLower)) score -= 55;
+  if (/\bdemo\b/.test(rawLower) && !/\bdemo\b/.test(targetLower)) score -= 60;
+  if (/\bchoreography\b|\bdance practice\b/.test(rawLower) && !/choreography|dance/.test(targetLower)) {
+    score -= mode === 'audio' ? 85 : 35;
+  }
+  if (/\bon the dance floor\b/.test(rawLower) && !targetLower.includes('dance floor')) {
+    score -= 40;
+  }
+  // Reject obvious multi-song mashups/compilations using slashes/medley separators
+  if (
+    !targetTitle.includes('/') &&
+    /\s\/\s/.test(r.originalTitle) &&
+    !/m\/v|w\/|o\/s/i.test(r.originalTitle)
+  ) {
+    score -= 40;
+  }
 
-  if (artistInChannel || hasVevo || isOfficialLabel) {
+  if (artistCheck.inChannel || hasVevo || isOfficialLabel || hasTopic) {
     score += 24;
     isOfficial = true;
-    reason = hasVevo ? 'Official VEVO upload' : artistInChannel ? 'Official artist upload' : 'Official label upload';
+    reason = hasVevo
+      ? 'Official VEVO upload'
+      : hasTopic
+        ? 'Official topic audio'
+        : artistCheck.inChannel
+          ? 'Official artist upload'
+          : 'Official label upload';
   }
 
   if (mode === 'video') {
     if (/\bofficial\s*(music\s*)?video\b|\bofficial\s*mv\b/.test(rawLower)) {
       score += 36;
-      if (artistInChannel || hasVevo || isOfficialLabel) isOfficial = true;
-      reason = artistInChannel ? 'Official artist music video' : 'Official music video';
+      if (artistCheck.inChannel || hasVevo || isOfficialLabel) {
+        isOfficial = true;
+        reason = artistCheck.inChannel ? 'Official artist music video' : 'Official music video';
+      } else {
+        // Fan/reupload channel claiming "Official Music Video" gets a smaller boost & isn't marked official
+        score -= 18;
+        reason = 'Music video';
+      }
     } else if (/\bmusic\s*video\b|\bm\/v\b|\bmv\b/.test(rawLower)) {
-      score += 18;
-      reason = 'Music video';
+      score += isOfficial ? 24 : 10;
+      reason = isOfficial ? 'Official music video' : 'Music video';
     } else if (/\bperformance\s*video\b|\bvisualizer\b/.test(rawLower)) {
-      score += 10;
+      score += isOfficial ? 12 : 4;
       reason = rawLower.includes('visualizer') ? 'Official visualizer' : 'Performance video';
     }
 
-    // Strongly penalize static Topic tracks or lyric videos when looking for a real music video
-    if (hasTopic) score -= 45;
-    if (/\bofficial\s*audio\b|\baudio\s*only\b|\(audio\)/.test(rawLower)) score -= 40;
-    if (/\blyric(s)?\s*video\b|\(lyrics\)|\[lyrics\]/.test(rawLower)) score -= 25;
+    // Strongly penalize static Topic tracks or audio-only uploads when looking for a real music video
+    if (hasTopic) score -= 75;
+    if (/\bofficial\s*audio\b|\baudio\s*only\b|\(audio\)/.test(rawLower)) score -= 60;
+    if (/\blyric(s)?\s*video\b|\(lyrics\)|\[lyrics\]/.test(rawLower)) score -= 22;
   } else {
     if (hasTopic) {
-      score += 34;
+      score += 44;
       isOfficial = true;
       reason = 'Official topic audio';
     } else if (/\bofficial\s*audio\b|\(audio\)/.test(rawLower)) {
-      score += 28;
-      isOfficial = artistInChannel || isOfficialLabel;
-      reason = 'Official audio';
+      score += isOfficial ? 34 : 12;
+      reason = isOfficial ? 'Official audio' : 'Audio upload';
+    } else if (/\bofficial\s*lyric\s*video\b/.test(rawLower)) {
+      score += isOfficial ? 24 : 8;
+      reason = isOfficial ? 'Official lyric audio' : 'Lyric video';
     } else if (/\bvisualizer\b/.test(rawLower)) {
       score += 12;
       reason = 'Visualizer audio';
     }
-    if (/\bofficial\s*(music\s*)?video\b/.test(rawLower)) {
-      score -= 8;
+    if (/\bofficial\s*(music\s*)?video\b|\bofficial\s*mv\b/.test(rawLower)) {
+      score -= 12;
     }
   }
 
@@ -4407,60 +4744,82 @@ function scoreVideoCandidate(
     else if (views >= 1e5) score += 4;
   }
 
-  return { score: Math.round(score), isOfficial, reason };
+  return {
+    score: Math.round(score),
+    isOfficial,
+    reason,
+    titleMatched: titleCheck.matched,
+    artistMatched: artistCheck.matched,
+    durationOk,
+  };
 }
 
 app.get('/api/youtube/pair', async (req: Request, res: Response) => {
-  const title = typeof req.query.title === 'string' ? req.query.title.trim().slice(0, 120) : '';
-  const artist = typeof req.query.artist === 'string' ? req.query.artist.trim().slice(0, 100) : '';
+  const title = sanitizeString(req.query.title, 120);
+  const artist = sanitizeString(req.query.artist, 100);
+  const durationRaw = Number.parseFloat(String(req.query.duration || '0'));
+  const targetDurationSeconds =
+    Number.isFinite(durationRaw) && durationRaw > 20 && durationRaw < 1200
+      ? Math.round(durationRaw)
+      : 0;
+
   if (!title) {
     res.status(400).json({ error: 'Track title is required.' });
     return;
   }
 
-  const cacheKey = `yt_pair_v3:${artist.toLowerCase()}::${title.toLowerCase()}`;
+  const durBucket = targetDurationSeconds > 0 ? Math.round(targetDurationSeconds / 10) * 10 : 0;
+  const cacheKey = `yt_pair_v5:${artist.toLowerCase()}::${title.toLowerCase()}::${durBucket}`;
   const cached = getCached<Record<string, unknown>>(cacheKey);
   if (cached) {
+    res.setHeader('X-Cache', 'HIT');
     res.json(cached);
     return;
   }
 
   try {
     const baseQuery = `${artist} ${title}`.trim();
-    const settled = await Promise.allSettled([
-      searchYouTubeInternal(`${baseQuery} official music video`, 8),
-      searchYouTubeInternal(`${baseQuery} official audio`, 6),
-      searchYouTubeInternal(`${baseQuery} live remix lyric video`, 6),
-    ]);
-    const videoHits = settled[0].status === 'fulfilled' ? settled[0].value : [];
-    const audioHits = settled[1].status === 'fulfilled' ? settled[1].value : [];
-    const altHits = settled[2].status === 'fulfilled' ? settled[2].value : [];
+    const settled = await dedupeInFlight(`yt_search_pair:${cacheKey}`, () =>
+      Promise.allSettled([
+        searchYouTubeInternal(`${baseQuery} official audio`, 8),
+        searchYouTubeInternal(`${baseQuery} official music video`, 8),
+        searchYouTubeInternal(`${baseQuery}`, 6),
+      ]),
+    );
+    const audioHits = settled[0].status === 'fulfilled' ? settled[0].value : [];
+    const videoHits = settled[1].status === 'fulfilled' ? settled[1].value : [];
+    const generalHits = settled[2].status === 'fulfilled' ? settled[2].value : [];
 
-    const allCandidates = [...videoHits, ...audioHits, ...altHits].filter(
+    const allCandidates = [...audioHits, ...videoHits, ...generalHits].filter(
       (r, i, arr) => arr.findIndex((x) => x.youtubeId === r.youtubeId) === i,
     );
 
     const scoredVideos = allCandidates
-      .map((r) => ({ r, ...scoreVideoCandidate(r, artist, title, 'video') }))
+      .map((r) => ({ r, ...scoreVideoCandidate(r, artist, title, 'video', targetDurationSeconds) }))
       .sort((a, b) => b.score - a.score);
 
     const scoredAudio = allCandidates
-      .map((r) => ({ r, ...scoreVideoCandidate(r, artist, title, 'audio') }))
+      .map((r) => ({ r, ...scoreVideoCandidate(r, artist, title, 'audio', targetDurationSeconds) }))
       .sort((a, b) => b.score - a.score);
 
-    // Require strong title/artist match before treating a video as a legitimate music video
-    const topVideo = scoredVideos[0];
-    const hasLegitVideo = Boolean(topVideo && topVideo.score >= 52);
+    // Strictly require title + artist + duration verification before accepting any audio or video match
+    const topAudio = scoredAudio.find((x) => x.titleMatched && x.artistMatched && x.durationOk && x.score >= 55);
+    const topVideo = scoredVideos.find((x) => x.titleMatched && x.artistMatched && x.durationOk && x.score >= 70);
+
+    const hasLegitVideo = Boolean(topVideo);
     const confidence: 'high' | 'medium' | 'none' =
-      topVideo && topVideo.score >= 95
+      topVideo && topVideo.isOfficial && topVideo.score >= 110
         ? 'high'
-        : hasLegitVideo
+        : hasLegitVideo || (topAudio && topAudio.isOfficial && topAudio.score >= 100)
           ? 'medium'
           : 'none';
 
-    const bestAudioEntry = scoredAudio[0] && scoredAudio[0].score >= 35 ? scoredAudio[0] : null;
-
-    const toAnnotated = (entry: { r: RawYtResult; score: number; isOfficial: boolean }) => {
+    const toAnnotated = (entry: {
+      r: RawYtResult;
+      score: number;
+      isOfficial: boolean;
+      reason: string;
+    }) => {
       const classified = classifyMediaVersion(
         entry.r.originalTitle || entry.r.title,
         entry.r.channelName,
@@ -4476,68 +4835,38 @@ app.get('/api/youtube/pair', async (req: Request, res: Response) => {
       };
     };
 
-    const annotatedAudio = bestAudioEntry
-      ? toAnnotated(bestAudioEntry)
-      : allCandidates[0]
-        ? (() => {
-            const c = allCandidates[0];
-            const cls = classifyMediaVersion(c.originalTitle || c.title, c.channelName, false);
-            return {
-              ...c,
-              mediaType: cls.mediaType,
-              versionKind: cls.versionKind,
-              versionLabel: cls.versionLabel,
-              isOfficial: false,
-              matchScore: 0,
-            };
-          })()
-        : null;
+    // Never silently fall back to an unverified or unrelated video!
+    const annotatedAudio = topAudio ? toAnnotated(topAudio) : null;
+    const annotatedVideo = topVideo ? toAnnotated(topVideo) : null;
 
-    const annotatedVideo = hasLegitVideo ? toAnnotated(topVideo) : null;
-
-    // Build well-ordered alternate formats list: Official Audio, Official MV, then lyric/live/remix/visualizer/alternates
+    // Build well-ordered alternate formats list strictly from verified title+artist matches
     const altMap = new Map<string, ReturnType<typeof toAnnotated>>();
     if (annotatedAudio) altMap.set(annotatedAudio.youtubeId, annotatedAudio);
     if (annotatedVideo) altMap.set(annotatedVideo.youtubeId, annotatedVideo);
 
-    const normTitle = normSearchText(title);
-    const normArtist = normSearchText(artist);
-
-    // Pick relevant alternates from all scored candidates
     const extraScored = allCandidates
       .map((r) => {
         const cls = classifyMediaVersion(r.originalTitle || r.title, r.channelName, false);
-        const baseScore = scoreVideoCandidate(r, artist, title, cls.mediaType);
-        const rawNorm = normSearchText(r.originalTitle || r.title);
-        const chNorm = normSearchText(r.channelName);
-        const titleHit = normTitle.length >= 2 && (rawNorm.includes(normTitle) || hasWholeWord(rawNorm, normTitle));
-        const artistHit = !normArtist || rawNorm.includes(normArtist) || chNorm.includes(normArtist);
-        // Slightly relax floor for live/remix/lyric video if title+artist clearly match
-        const isSpecialKind =
-          cls.versionKind === 'live' ||
-          cls.versionKind === 'remix' ||
-          cls.versionKind === 'lyric-video' ||
-          cls.versionKind === 'visualizer';
-        const keep =
-          baseScore.score >= 30 || (isSpecialKind && titleHit && artistHit);
+        const baseScore = scoreVideoCandidate(r, artist, title, cls.mediaType, targetDurationSeconds);
+        const keep = baseScore.titleMatched && baseScore.artistMatched && baseScore.score >= 45;
         return {
           r,
-          score: baseScore.score + (isSpecialKind && titleHit && artistHit ? 20 : 0),
+          score: baseScore.score,
           isOfficial: baseScore.isOfficial,
+          reason: baseScore.reason,
           keep,
         };
       })
       .filter((x) => x.keep)
       .sort((a, b) => b.score - a.score);
 
-    // Avoid flooding alternates with duplicate kinds unless official
     const kindCounts = new Map<string, number>();
     for (const existing of altMap.values()) {
       kindCounts.set(existing.versionKind, (kindCounts.get(existing.versionKind) || 0) + 1);
     }
 
     for (const entry of extraScored) {
-      if (altMap.size >= 10) break;
+      if (altMap.size >= 8) break;
       if (altMap.has(entry.r.youtubeId)) continue;
       const ann = toAnnotated(entry);
       const count = kindCounts.get(ann.versionKind) || 0;
@@ -4568,7 +4897,7 @@ app.get('/api/youtube/pair', async (req: Request, res: Response) => {
       video: annotatedVideo,
       alternates,
       confidence,
-      matchReason: hasLegitVideo ? topVideo.reason : null,
+      matchReason: topVideo ? topVideo.reason : topAudio ? topAudio.reason : null,
     };
     setCached(cacheKey, payload, 30 * 60 * 1000);
     res.json(payload);
@@ -5464,8 +5793,8 @@ app.get('/api/spotify/me/playlists', async (req: Request, res: Response) => {
 
 // Official Spotify Web API: Retrieve playlist details & paginated tracks preserving exact order
 // (Uses official OAuth session — never scrapes Spotify HTML)
-app.post('/api/spotify/playlist', async (req: Request, res: Response) => {
-  const rawUrl = typeof req.body?.url === 'string' ? req.body.url.trim() : '';
+app.post('/api/spotify/playlist', requireTrustedOrigin, async (req: Request, res: Response) => {
+  const rawUrl = sanitizeString(req.body?.url, 300);
   const playlistId = extractSpotifyPlaylistId(rawUrl);
   if (!playlistId) {
     res.status(400).json({ error: 'Paste a valid Spotify playlist URL or ID.' });
@@ -6316,21 +6645,45 @@ function isAllowedArtworkUrl(raw: string): URL | null {
 }
 
 app.get('/api/artwork-proxy', async (req: Request, res: Response) => {
-  const rawUrl = String(req.query.url || '').trim();
-  const safeUrl = isAllowedArtworkUrl(rawUrl);
-  if (!safeUrl) {
+  const rawUrl = sanitizeString(req.query.url, 600);
+  let targetUrl = isAllowedArtworkUrl(rawUrl);
+  if (!targetUrl) {
     res.status(400).json({ error: 'Unsupported artwork URL' });
     return;
   }
   try {
-    const upstream = await fetch(safeUrl.toString(), {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; CANTO/1.0)',
-        Accept: 'image/*',
-      },
-      signal: AbortSignal.timeout(5500),
-    });
-    if (!upstream.ok) {
+    // Follow up to 2 redirects manually so an allowed CDN cannot redirect to a private/metadata host
+    let upstream: globalThis.Response | null = null;
+    for (let hop = 0; hop < 3; hop++) {
+      upstream = await fetchWithResilience(targetUrl.toString(), {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (compatible; CANTO/1.0)',
+          Accept: 'image/*',
+        },
+        redirect: 'manual',
+        timeoutMs: 5500,
+        retries: hop === 0 ? 1 : 0,
+      });
+
+      if (upstream.status >= 300 && upstream.status < 400) {
+        const location = upstream.headers.get('location');
+        if (!location) {
+          res.status(502).end();
+          return;
+        }
+        const resolved = new URL(location, targetUrl).toString();
+        const safeRedirect = isAllowedArtworkUrl(resolved);
+        if (!safeRedirect) {
+          res.status(400).json({ error: 'Blocked redirect to unsupported artwork host' });
+          return;
+        }
+        targetUrl = safeRedirect;
+        continue;
+      }
+      break;
+    }
+
+    if (!upstream || !upstream.ok) {
       res.status(502).end();
       return;
     }
@@ -6345,7 +6698,11 @@ app.get('/api/artwork-proxy', async (req: Request, res: Response) => {
       return;
     }
     res.setHeader('Content-Type', contentType);
-    res.setHeader('Access-Control-Allow-Origin', '*');
+    // Restrict cross-origin canvas access to the requesting app origin rather than wildcard '*'
+    if (isAllowedRequestOrigin(req.headers.origin)) {
+      res.setHeader('Access-Control-Allow-Origin', req.headers.origin!);
+      res.setHeader('Vary', 'Origin');
+    }
     res.setHeader('Cache-Control', 'public, max-age=86400');
     res.send(buf);
   } catch {
